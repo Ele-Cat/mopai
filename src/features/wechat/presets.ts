@@ -1,0 +1,127 @@
+import { article, type Article } from '@/config/styles'
+export const recipes = {
+  通用: '',
+  教程: 'STEP',
+  盘点: 'TOOL',
+  测评: 'TEST',
+  观点: '观点',
+  随笔: '',
+  案例: 'CASE',
+}
+// Apply new combinations only when a built-in template is selected. Existing
+// drafts and saved styles keep their own choices, even for the same index.
+const wechatSeeds = [
+  ['微信经典', '#07966b', { heading: '色块', quote: '边线', divider: '圆点' }],
+  [
+    '极简白',
+    '#30343b',
+    {
+      heading: '简约',
+      quote: '引号',
+      divider: '短线',
+      number: false,
+      contents: '简约目录',
+      picture: '原始',
+      gap: 22,
+      codeStyle: '浅色',
+      darkCode: false,
+    },
+  ],
+  [
+    '知识蓝',
+    '#326bd2',
+    {
+      heading: '标签',
+      quote: '卡片',
+      divider: '虚线',
+      intro: '信息卡',
+      contents: '数字目录',
+      subheading: '短线',
+      ordered: '步骤导轨',
+      bullets: '勾选清单',
+      ending: '作者卡片',
+    },
+  ],
+  [
+    '松林绿',
+    '#47755d',
+    {
+      heading: '居中',
+      quote: '引号',
+      divider: '菱形',
+      intro: '居中',
+      font: '宋体',
+      line: 2.1,
+      contents: '时间轴',
+      picture: '图注',
+      subheading: '圆点',
+      texture: '青绿',
+      intensity: 10,
+    },
+  ],
+  [
+    '奶油咖',
+    '#a36e42',
+    {
+      heading: '下划线',
+      quote: '便签',
+      divider: '圆点',
+      paper: '#fffcf7',
+      intro: '杂志',
+      bullets: '胶囊要点',
+      picture: '相框',
+      ending: '作者卡片',
+    },
+  ],
+  [
+    '胭脂红',
+    '#bf4356',
+    {
+      heading: '竖线',
+      quote: '虚线',
+      divider: '短线',
+      intro: '色块',
+      ordered: '圆标编号',
+      subheading: '下划线',
+      ending: '互动引导',
+    },
+  ],
+  [
+    '科技紫',
+    '#7451cf',
+    {
+      heading: '渐变',
+      quote: '卡片',
+      divider: '菱形',
+      intro: '信息卡',
+      subheading: '编号',
+      ordered: '数字卡片',
+      codeStyle: '终端',
+      bullets: '圆点卡片',
+    },
+  ],
+  [
+    '高级灰',
+    '#596d82',
+    {
+      heading: '编号',
+      quote: '边线',
+      divider: '双线',
+      intro: '杂志',
+      contents: '简约目录',
+      picture: '边框',
+      subheading: '短线',
+      ending: '结束分隔',
+    },
+  ],
+] satisfies [string, string, Partial<Article>][]
+export const articles = wechatSeeds.map(([name, accent, layout], index) => ({
+  name,
+  style: article.parse({
+    index,
+    accent,
+    ink: '#343b40',
+    paper: '#ffffff',
+    ...layout,
+  }),
+}))

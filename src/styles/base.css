@@ -1,0 +1,68 @@
+:root {
+  font:
+    14px/1.5 'Microsoft YaHei UI',
+    'PingFang SC',
+    sans-serif;
+  color: #212b32;
+}
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: #a5b4b944 transparent;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+}
+button,
+label:has(input[type='color']),
+input[type='range'],
+select {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button {
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+  white-space: nowrap;
+}
+button svg,
+.ico svg,
+.bar svg,
+.link svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+  flex: none;
+}
+button:focus-visible,
+input:focus-visible:not(.title),
+[role='separator']:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+}
+input,
+textarea,
+.tiptap {
+  outline: none;
+}
+strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+h3 {
+  font-size: 16px;
+  color: var(--ink);
+  font-weight: 600;
+  margin: 12px 0 7px;
+}
+hr {
+  margin: 18px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}

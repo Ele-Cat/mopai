@@ -1,2 +1,71 @@
-﻿<!doctype html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/mark.png"><title>墨排 · MOPAI</title></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="/mark.png" />
+    <title>墨排 · MOPAI</title>
+    <style>
+      /* Keep first paint independent of the Vue and Tailwind module graph. */
+      #startup {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 14px;
+        background: #f3f5f7;
+        color: #202b31;
+        font:
+          600 23px/1.4 'Microsoft YaHei UI',
+          sans-serif;
+        user-select: none;
+      }
+      #startup small {
+        font: bold 12px Arial;
+        letter-spacing: 1.5px;
+        color: #52626a;
+      }
+      #startup-status {
+        font-size: 14px;
+        font-weight: 400;
+      }
+      #startup a {
+        color: inherit;
+        font-size: 15px;
+        text-decoration: underline;
+      }
+      @media (prefers-color-scheme: dark) {
+        #startup {
+          background: #161c1f;
+          color: #f0f1f3;
+        }
+        #startup small {
+          color: #94a3ae;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #startup:not(.failed) img {
+          animation: breathe 1.6s ease-in-out infinite alternate;
+        }
+        @keyframes breathe {
+          to {
+            opacity: 0.72;
+            transform: translateY(-3px);
+          }
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="startup" data-tauri-drag-region>
+      <img src="/mark.png" width="60" height="60" alt="" />
+      <div>墨排 <small>MOPAI</small></div>
+      <div id="startup-status" role="status">正在打开工作台…</div>
+      <a href="./" hidden>重新加载</a>
+    </div>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

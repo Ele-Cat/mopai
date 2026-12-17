@@ -1,0 +1,22 @@
+.app {
+  --ink: #202b31;
+  --text: #49545c;
+  --soft: #66757e;
+  --line: #e6e9ed;
+  --panel: white;
+  --bg: #f3f5f7;
+  --selected: #e8f6ef;
+  --accent: #098464;
+  --shadow: 0 4px 24px #1c39380b, 0 1px 3px #102d3210;
+}
+.dark {
+  --ink: #f0f1f3;
+  --text: #c7cfd5;
+  --soft: #94a3ae;
+  --line: #343c40;
+  --panel: #202729;
+  --bg: #161c1f;
+  --selected: #213e37;
+  --accent: #55c9a7;
+  color-scheme: dark;
+}

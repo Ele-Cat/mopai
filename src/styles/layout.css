@@ -1,0 +1,40 @@
+.app {
+  height: 100vh;
+  min-width: 1100px;
+  background: var(--panel);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+}
+main {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.bar {
+  height: 56px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 20px;
+  position: relative;
+  background: var(--panel);
+}
+.bar strong svg {
+  color: var(--accent);
+}
+.scroll {
+  min-height: 0;
+  overflow: auto;
+  flex: 1;
+}
+@media (max-height: 760px) {
+  .bar {
+    height: 49px;
+  }
+}

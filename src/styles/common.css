@@ -1,0 +1,326 @@
+.muted,
+.subtle {
+  color: var(--soft);
+  font-size: 12px;
+}
+header,
+.bar,
+.row,
+.foot,
+.zoom,
+.palette,
+.actions button,
+.tools,
+.top,
+.brand,
+.link,
+.subtle,
+.quick button,
+.thumbs {
+  display: flex;
+  align-items: center;
+}
+header,
+.bar,
+.foot,
+.actions {
+  flex: none;
+}
+.ico,
+.window,
+.primary,
+.secondary,
+.seg,
+.seg button,
+.palette label,
+.palette button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sep {
+  height: 18px;
+  width: 1px;
+  background: var(--line);
+  margin: 0 11px;
+}
+.top,
+.ico,
+.window {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  gap: 7px;
+}
+.ico {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  flex: none;
+}
+.top:hover:enabled,
+.window:hover,
+.ico:hover:enabled,
+.quick button:hover,
+.menu button:hover,
+.seg button:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+.seg {
+  padding: 3px;
+  background: var(--bg);
+  border-radius: 8px;
+  gap: 3px;
+}
+.seg button {
+  padding: 5px 12px;
+  font-size: 12px;
+  border-radius: 6px;
+  line-height: 18px;
+}
+.seg .on {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 4px #0c222717;
+}
+.platform > button:not(.ico),
+.tabs > button:not(.ico) {
+  height: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.selected,
+.chosen {
+  color: var(--ink);
+  font-weight: 600;
+}
+.selected:after,
+.chosen:after {
+  position: absolute;
+  content: '';
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  bottom: -1px;
+}
+.sheet {
+  background: #fff;
+  color: #30373a;
+  width: 390px;
+  min-height: 100%;
+  margin: 0 auto;
+  box-shadow: var(--shadow);
+  border-radius: 5px;
+  overflow: hidden;
+  color-scheme: light;
+}
+.link,
+.subtle {
+  gap: 5px;
+}
+.link,
+.subtle:hover,
+.check:hover {
+  color: var(--accent);
+}
+.settings,
+.actions {
+  padding: 15px 20px;
+  font-size: 13px;
+}
+.row {
+  justify-content: space-between;
+  min-height: 40px;
+}
+.subtle svg {
+  width: 15px;
+}
+.palette input,
+.color-tool input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.field,
+select {
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  min-width: 102px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+}
+.field:focus {
+  border-color: var(--accent);
+}
+input[type='range'] {
+  flex: 1;
+  min-width: 30px;
+  width: 0;
+  appearance: none;
+  height: 4px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--pct, 0%),
+    var(--line) var(--pct, 0%)
+  );
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  background: white;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #2222;
+}
+input[type='checkbox'] {
+  appearance: none;
+  cursor: pointer;
+  background: var(--line);
+  width: 32px;
+  height: 18px;
+  border-radius: 20px;
+  padding: 3px;
+}
+input[type='checkbox']:checked {
+  background: var(--accent);
+}
+input[type='checkbox']:before {
+  content: '';
+  display: block;
+  background: white;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+input[type='checkbox']:checked:before {
+  transform: translateX(14px);
+}
+.actions {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.actions button {
+  gap: 8px;
+}
+.primary,
+.secondary {
+  background: #088465;
+  color: white;
+  font-weight: 600;
+  border-radius: 7px;
+  padding: 9px 15px;
+  font-size: 14px;
+  min-height: 40px;
+}
+.secondary {
+  background: var(--bg);
+  color: var(--ink);
+}
+.primary:hover:enabled {
+  background: #066d53;
+}
+.menu,
+dialog {
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 10px 45px #10233320;
+  border-radius: 10px;
+}
+dialog {
+  margin: auto;
+  width: 390px;
+  padding: 20px 26px;
+}
+dialog::backdrop {
+  background: #101a234a;
+}
+dialog h3 {
+  margin: 0 0 12px;
+}
+.actions {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.actions button {
+  gap: 8px;
+}
+
+.primary.grow {
+  border-radius: 7px 0 0 7px;
+}
+.arrow {
+  border-radius: 0 7px 7px 0;
+  border-left: 1px solid #ffffff42;
+  padding: 0 12px;
+}
+.menu {
+  position: absolute;
+  bottom: 48px;
+  right: 0;
+  width: 100%;
+}
+.menu button {
+  padding: 9px 12px;
+  width: 100%;
+  border-radius: 6px;
+}
+.flyout {
+  position: absolute;
+  z-index: 8;
+  padding: 5px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 8px 26px #12282022;
+  border-radius: 9px;
+  font-size: 13px;
+  max-height: min(50vh, 420px);
+  overflow: auto;
+}
+.flyout > :is(button, label) {
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 5px;
+  text-align: left;
+  white-space: nowrap;
+}
+.flyout > :is(button:enabled, label):hover {
+  background: var(--bg);
+  color: var(--accent);
+}
+.flyout kbd {
+  margin-left: auto;
+  color: var(--soft);
+  font:
+    12px Arial,
+    sans-serif;
+}
+.flyout button:focus-visible {
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app button,
+  .app input::before {
+    transition: none;
+  }
+}

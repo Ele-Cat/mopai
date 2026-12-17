@@ -1,0 +1,55 @@
+.tiptap {
+  min-height: 180px;
+  overflow-wrap: anywhere;
+}
+.tiptap p {
+  margin-bottom: 0.9em;
+}
+.tiptap :is(h1, h2, h3) {
+  font-size: 1.25em;
+  font-weight: bold;
+  margin: 1.1em 0 0.6em;
+}
+.tiptap h1 {
+  font-size: 1.45em;
+}
+.tiptap h3 {
+  font-size: 1.1em;
+}
+.tiptap blockquote {
+  padding-left: 16px;
+  border-left: 3px solid var(--accent);
+  color: var(--soft);
+}
+.tiptap ul,
+.tiptap ol {
+  list-style: disc;
+  margin: 1em 0 1em 1.6em;
+}
+.tiptap ol {
+  list-style: decimal;
+}
+.tiptap li p {
+  margin: 0;
+}
+.tiptap a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.tiptap pre,
+.tiptap code {
+  background: var(--bg);
+  border-radius: 5px;
+  padding: 3px 5px;
+  white-space: pre-wrap;
+}
+.tiptap pre {
+  padding: 12px;
+  margin-bottom: 16px;
+}
+.tiptap img {
+  max-width: 100%;
+}
+.tiptap .ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+}

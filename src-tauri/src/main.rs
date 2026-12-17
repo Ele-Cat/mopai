@@ -1,8 +1,40 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod drafts;
+mod materials;
+use std::{thread, time::Duration};
+use tauri::Manager;
+use tauri_plugin_window_state::StateFlags;
+
 fn main() {
     tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            drafts::write_draft,
+            drafts::startup_draft,
+            materials::library_dir,
+            materials::library_read,
+            materials::library_write,
+            materials::library_delete
+        ])
         .plugin(tauri_plugin_store::Builder::new().build())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::default() - StateFlags::VISIBLE)
+                .build(),
+        )
+        .setup(|app| {
+            // A failed entry script or navigation must not leave an invisible process.
+            let handle = app.handle().clone();
+            thread::spawn(move || {
+                thread::sleep(Duration::from_secs(4));
+                if let Some(window) = handle.get_webview_window("main") {
+                    if !window.is_visible().unwrap_or(false) {
+                        let _ = window.show();
+                    }
+                }
+            });
+            Ok(())
+        })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_clipboard_manager::init())

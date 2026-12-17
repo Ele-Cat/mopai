@@ -17,6 +17,7 @@
         "height": 900,
         "minWidth": 1100,
         "minHeight": 680,
+        "visible": false,
         "decorations": false,
         "dragDropEnabled": false,
         "center": true
@@ -29,6 +30,9 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "fileAssociations": [
+      { "ext": ["mopai"], "name": "Mopai.Draft", "description": "墨排草稿" }
+    ],
     "icon": ["icon.ico"],
     "windows": { "nsis": { "languages": ["SimpChinese"] } }
   }
