@@ -25,5 +25,8 @@ export default defineConfig({
     strictPort: true,
     watch: { ignored: ['**/src-tauri/**'] },
   },
-  build: { target: 'chrome112' },
+  build: {
+    target: 'chrome112',
+    rollupOptions: { input: ['index.html', 'tray.html'] },
+  },
 })

@@ -1,10 +1,13 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{
-    menu::MenuBuilder,
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    App, AppHandle, Emitter, Manager, WebviewWindow,
+    App, AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder, Window, WindowEvent,
 };
 
+pub const MENU: &str = "tray-menu";
+const MENU_WIDTH: f64 = 136.0; // 116px menu + 10px on each side for the shadow
+const MENU_HEIGHT: f64 = 131.0;
 const TRAY_ID: &str = "mopai";
 const TOOLTIP: &str = "墨排 · MOPAI";
 // The startup watchdog must never undo an intentional close during the first 4s.
@@ -16,6 +19,9 @@ pub fn was_hidden() -> bool {
 
 #[tauri::command]
 pub fn hide_to_tray(window: WebviewWindow) -> bool {
+    if window.label() != "main" || window.get_webview_window(MENU).is_none() {
+        return false;
+    }
     let Some(tray) = window.app_handle().tray_by_id(TRAY_ID) else {
         return false;
     };
@@ -38,41 +44,108 @@ fn restore(app: &AppHandle) -> Option<WebviewWindow> {
     Some(window)
 }
 
+pub fn window_event(window: &Window, event: &WindowEvent) {
+    match (window.label(), event) {
+        (MENU, WindowEvent::Focused(false)) => {
+            let _ = window.hide();
+        }
+        (MENU, WindowEvent::CloseRequested { api, .. }) => {
+            api.prevent_close();
+            let _ = window.hide();
+        }
+        ("main", WindowEvent::Destroyed) => {
+            if let Some(menu) = window.get_webview_window(MENU) {
+                let _ = menu.destroy();
+            }
+        }
+        _ => {}
+    }
+}
+
+#[tauri::command]
+pub fn tray_action(window: WebviewWindow, action: &str) {
+    if window.label() != MENU {
+        return;
+    }
+    let _ = window.hide();
+    match action {
+        "open" => {
+            restore(window.app_handle());
+        }
+        "settings" | "quit" => {
+            if let Some(main) = restore(window.app_handle()) {
+                let _ = main.emit("tray-action", action);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn show_menu(app: &AppHandle, position: PhysicalPosition<f64>) -> tauri::Result<()> {
+    let Some(menu) = app.get_webview_window(MENU) else {
+        return Ok(());
+    };
+    let Some(monitor) = app.monitor_from_point(position.x, position.y)? else {
+        return Ok(());
+    };
+    let area = monitor.work_area();
+    let scale = monitor.scale_factor();
+    let width = (MENU_WIDTH * scale).round() as i32;
+    let height = (MENU_HEIGHT * scale).round() as i32;
+    let left = area.position.x;
+    let top = area.position.y;
+    let right = left + area.size.width as i32;
+    let bottom = top + area.size.height as i32;
+    let x = (position.x as i32 - width / 2).clamp(left, (right - width).max(left));
+    let y = position.y as i32;
+    let y = if y - height >= top { y - height } else { y };
+    let y = y.clamp(top, (bottom - height).max(top));
+    menu.set_position(PhysicalPosition::new(x, y))?;
+    menu.show()?;
+    menu.set_focus()
+}
+
 pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     let icon = app
         .default_window_icon()
         .ok_or("missing application icon")?;
-    let menu = MenuBuilder::new(app)
-        .text("open", "打开墨排")
-        .text("settings", "偏好设置")
-        .separator()
-        .text("quit", "退出墨排")
+    WebviewWindowBuilder::new(app, MENU, WebviewUrl::App("tray.html".into()))
+        .title("墨排托盘菜单")
+        .inner_size(MENU_WIDTH, MENU_HEIGHT)
+        .visible(false)
+        .focused(false)
+        .decorations(false)
+        .resizable(false)
+        .transparent(true)
+        .shadow(false)
+        .skip_taskbar(true)
+        .always_on_top(true)
         .build()?;
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon.clone())
         .tooltip(TOOLTIP)
-        .menu(&menu)
-        .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
-                button: MouseButton::Left,
+                button,
+                position,
                 button_state: MouseButtonState::Up,
                 ..
             } = event
             {
-                restore(tray.app_handle());
-            }
-        })
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "open" => {
-                restore(app);
-            }
-            action @ ("settings" | "quit") => {
-                if let Some(window) = restore(app) {
-                    let _ = window.emit("tray-action", action);
+                let app = tray.app_handle();
+                match button {
+                    MouseButton::Left => {
+                        restore(app);
+                    }
+                    MouseButton::Right => {
+                        if let Err(error) = show_menu(app, position) {
+                            eprintln!("Cannot show tray menu: {error}");
+                            restore(app);
+                        }
+                    }
+                    _ => {}
                 }
             }
-            _ => {}
         })
         .build(app)?;
     Ok(())

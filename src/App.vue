@@ -2,11 +2,21 @@
 import { ref, watch } from 'vue'
 import WorkspaceView from '@/views/workspace/WorkspaceView.vue'
 import AppFeedback from '@/components/common/AppFeedback.vue'
+import { desktop } from '@/services/desktop'
 import { useTheme } from '@/composables/useTheme'
 import { provideToast } from '@/composables/useToast'
 import { useSettingsStore } from '@/stores/settings'
 const store = useSettingsStore()
 const { dark } = useTheme()
+if (desktop) {
+  watch(
+    dark,
+    (active) => localStorage.setItem('mopai.trayDark', String(active)),
+    {
+      immediate: true,
+    },
+  )
+}
 const { toast, notice } = provideToast()
 const busy = ref('')
 watch(

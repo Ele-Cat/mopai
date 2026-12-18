@@ -11,6 +11,7 @@ fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             tray::hide_to_tray,
+            tray::tray_action,
             drafts::write_draft,
             drafts::startup_draft,
             materials::library_dir,
@@ -21,9 +22,11 @@ fn main() {
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(
             tauri_plugin_window_state::Builder::default()
+                .with_denylist(&[tray::MENU])
                 .with_state_flags(StateFlags::default() - StateFlags::VISIBLE)
                 .build(),
         )
+        .on_window_event(tray::window_event)
         .setup(|app| {
             if let Err(error) = tray::setup(app) {
                 eprintln!("Tray unavailable: {error}");
