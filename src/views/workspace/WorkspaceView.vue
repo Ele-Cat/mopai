@@ -15,6 +15,7 @@ import { providePreview } from '@/features/preview/composables/usePreview'
 import { useScrollSync } from '@/composables/useScrollSync'
 import { useLayout } from '@/composables/useLayout'
 import { useExport } from '@/composables/useExport'
+import { useWindow } from '@/composables/useWindow'
 import { useShortcuts } from '@/composables/useShortcuts'
 import { useDocumentStore } from '@/stores/document'
 import { storeToRefs } from 'pinia'
@@ -78,6 +79,7 @@ function open() {
 function openSettings() {
   settings.value?.showModal()
 }
+useWindow(busy, openSettings)
 useShortcuts({ busy, view, toggle, open, save, settings: openSettings, output })
 </script>
 

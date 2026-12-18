@@ -2,6 +2,7 @@
 
 mod drafts;
 mod materials;
+mod tray;
 use std::{thread, time::Duration};
 use tauri::Manager;
 use tauri_plugin_window_state::StateFlags;
@@ -9,6 +10,7 @@ use tauri_plugin_window_state::StateFlags;
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
+            tray::hide_to_tray,
             drafts::write_draft,
             drafts::startup_draft,
             materials::library_dir,
@@ -23,12 +25,15 @@ fn main() {
                 .build(),
         )
         .setup(|app| {
+            if let Err(error) = tray::setup(app) {
+                eprintln!("Tray unavailable: {error}");
+            }
             // A failed entry script or navigation must not leave an invisible process.
             let handle = app.handle().clone();
             thread::spawn(move || {
                 thread::sleep(Duration::from_secs(4));
                 if let Some(window) = handle.get_webview_window("main") {
-                    if !window.is_visible().unwrap_or(false) {
+                    if !window.is_visible().unwrap_or(false) && !tray::was_hidden() {
                         let _ = window.show();
                     }
                 }

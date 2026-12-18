@@ -4,13 +4,11 @@ import WorkspaceView from '@/views/workspace/WorkspaceView.vue'
 import AppFeedback from '@/components/common/AppFeedback.vue'
 import { useTheme } from '@/composables/useTheme'
 import { provideToast } from '@/composables/useToast'
-import { useWindow } from '@/composables/useWindow'
 import { useSettingsStore } from '@/stores/settings'
 const store = useSettingsStore()
 const { dark } = useTheme()
 const { toast, notice } = provideToast()
 const busy = ref('')
-useWindow(busy)
 watch(
   () => store.error,
   (e) => {

@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import AppDialog from '@/components/common/AppDialog.vue'
 import { useToast } from '@/composables/useToast'
 import { defaults, parseConfig } from '@/config/schema'
+import { desktop } from '@/services/desktop'
 import { saveAs } from '@/services/file'
 import { storeToRefs } from 'pinia'
 import { useSettingsStore } from '@/stores/settings'
@@ -49,7 +50,14 @@ function restoreDefaults() {
         <option>浅色</option>
         <option>深色</option>
       </select></label
-    ><label class="row"
+    >
+    <label v-if="desktop" class="row"
+      >点击关闭按钮时<select v-model="cfg.closeAction">
+        <option value="tray">收起到系统托盘</option>
+        <option value="exit">直接退出程序</option>
+      </select></label
+    >
+    <label class="row"
       >清空或退出前确认<input type="checkbox" v-model="cfg.confirm"
     /></label>
     <label class="row"

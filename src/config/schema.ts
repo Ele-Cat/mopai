@@ -18,6 +18,7 @@ const schema = z.object({
   saveInterval: z
     .union([z.literal(15), z.literal(30), z.literal(60), z.literal(300)])
     .default(30),
+  closeAction: z.enum(['tray', 'exit']).default('tray'),
   confirm: z.boolean().default(true),
   previewDevice: z.enum(['normal', 'phone', 'desktop']).default('normal'),
   previewTone: z.enum(['默认', '暖白', '深灰']).default('默认'),
