@@ -2,7 +2,7 @@ import type { Article } from '@/config/styles'
 import { fonts } from '@/config/fonts'
 import { escapeHtml as esc, two } from '@/utils/format'
 import { recipes } from '../presets'
-import { section, leaf, tint, contrast, mix } from './base'
+import { section, leaf, tint, contrast, mix, gradientCard } from './base'
 
 export function heading(body: string, s: Article, i: number, main: boolean) {
   const a = s.accent
@@ -54,7 +54,7 @@ export function quotation(body: string, s: Article) {
   const decoration = {
     引号: `font-family:${esc(fonts['楷体'])};font-size:1.12em;`,
     边线: `border-left:3px solid ${a};background-color:${tint(s)};`,
-    卡片: `background-color:${tint(s)};border-radius:10px;`,
+    卡片: gradientCard(s),
     虚线: `border:1px dashed ${a};border-radius:5px;`,
     便签: `background-color:#fff7d7;color:#403c2d;border-top:3px solid ${a};`,
   }[s.quote]

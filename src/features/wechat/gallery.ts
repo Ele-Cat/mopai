@@ -1,4 +1,10 @@
-﻿import { components, profile, type Article } from '@/config/styles'
+﻿import {
+  components,
+  endingStyles,
+  profile,
+  quoteStyles,
+  type Article,
+} from '@/config/styles'
 import { heading, quotation, divider, codeBlock, list } from './blocks/content'
 import { introduction, directory, ending } from './blocks/frontMatter'
 import { leaf } from './blocks/base'
@@ -10,14 +16,14 @@ export const groups = [
   ['contents', '文章目录', fields.contents.unwrap().options],
   ['heading', '章节标题', fields.heading.options],
   ['subheading', '二级标题', fields.subheading.unwrap().options],
-  ['quote', '引用样式', fields.quote.options],
+  ['quote', '引用样式', quoteStyles.options],
   ['divider', '分隔线', fields.divider.options],
   ['bullets', '无序列表', fields.bullets.unwrap().options],
   ['ordered', '有序列表', fields.ordered.unwrap().options],
   ['picture', '图片样式', fields.picture.unwrap().options],
   ['codeStyle', '代码块', fields.codeStyle.unwrap().options],
   ['keywordStyle', '关键词强调', fields.keywordStyle.unwrap().options],
-  ['ending', '文章结尾', fields.ending.unwrap().options],
+  ['ending', '文章结尾', endingStyles.options],
 ] as const
 export type Part = (typeof groups)[number][0]
 export function choice(s: Article, key: Part) {

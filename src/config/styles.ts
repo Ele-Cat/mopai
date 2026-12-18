@@ -21,6 +21,13 @@ export const theme = common.extend({
   textureColor: color.default('#507d73'),
   intensity: z.number().int().min(0).max(100).default(18),
 })
+export const quoteStyles = z.enum(['引号', '边线', '卡片', '虚线', '便签'])
+export const endingStyles = z.enum([
+  '简约署名',
+  '作者卡片',
+  '互动引导',
+  '结束分隔',
+])
 export const components = z.object({
   intro: z.enum(['极简', '居中', '杂志', '色块', '信息卡']).default('极简'),
   contents: z
@@ -38,8 +45,12 @@ export const components = z.object({
   picture: z
     .enum(['原始', '圆角', '阴影', '边框', '相框', '图注'])
     .default('圆角'),
+  // Map previously saved standalone gradients to the corresponding cards.
   ending: z
-    .enum(['简约署名', '作者卡片', '互动引导', '结束分隔'])
+    .preprocess(
+      (value) => (value === '渐变作者卡片' ? '作者卡片' : value),
+      endingStyles,
+    )
     .default('简约署名'),
   keywordStyle: z
     .enum(['下划线', '主题色', '荧光笔', '背景块', '关闭'])
@@ -55,7 +66,10 @@ export const components = z.object({
     '编号',
     '渐变',
   ]),
-  quote: z.enum(['引号', '边线', '卡片', '虚线', '便签']),
+  quote: z.preprocess(
+    (value) => (value === '渐变' ? '卡片' : value),
+    quoteStyles,
+  ),
   divider: z.enum(['短线', '圆点', '虚线', '菱形', '双线', '星号']),
   recipe: z
     .enum(['通用', '教程', '盘点', '测评', '观点', '随笔', '案例'])

@@ -3,7 +3,7 @@ import type { Node } from '@/types/document'
 import { imageURL } from '@/utils/image'
 import { text } from '@/utils/document'
 import { two } from '@/utils/format'
-import { section, leaf, contrast, tint, mix } from './base'
+import { section, leaf, contrast, tint, mix, gradientCard } from './base'
 
 export function introduction(
   title: string,
@@ -103,10 +103,42 @@ export function directory(chapters: Node[], s: Article) {
     ) + entries,
   )
 }
+function authorCard(s: Article, p: Profile, signature: string) {
+  const author = p.author.trim()
+  const bio = p.bio.trim()
+  const edge = mix(s.paper, s.accent, 0.28)
+  const items: string[] = []
+  if (author || bio) {
+    const name = author
+      ? leaf(
+          author,
+          `font-weight:bold;border-bottom:1px dashed ${edge};padding-bottom:2px;`,
+        )
+      : ''
+    const intro =
+      author && bio
+        ? leaf('我是 ') + name + leaf('，' + bio)
+        : name || leaf(bio)
+    items.push(
+      section(
+        `margin-bottom:6px;font:bold 11px/1.7 Arial,sans-serif;letter-spacing:1.6px;color:${s.accent};`,
+        leaf('ABOUT AUTHOR'),
+      ) + section('font-weight:500;', intro),
+    )
+  }
+  if (signature) items.push(leaf(signature, `color:${s.accent};`))
+  if (p.interaction.trim())
+    items.push(leaf(p.interaction, 'white-space:pre-wrap;'))
+  if (!items.length) return ''
+  return section(
+    `margin-top:38px;padding:16px 18px;font-size:.92em;text-align:left;${gradientCard(s)}`,
+    items.map((v, i) => section(i ? 'margin-top:10px;' : '', v)).join(''),
+  )
+}
 export function ending(s: Article, p: Profile) {
   const a = s.accent
   const signature = p.signature.trim() || s.signature.trim()
-  const card = s.ending === '作者卡片'
+  if (s.ending === '作者卡片') return authorCard(s, p, signature)
   const center = s.ending === '互动引导'
   const divider = s.ending === '结束分隔'
   const items = [
@@ -133,7 +165,7 @@ export function ending(s: Article, p: Profile) {
   ].join('')
   if (!items) return ''
   return section(
-    `margin-top:38px;font-size:.9em;text-align:${card ? 'left' : center || divider ? 'center' : 'right'};${card ? `padding:18px;border-radius:10px;background-color:${tint(s)};` : `border-top:1px solid ${mix(s.paper, a, 0.3)};padding-top:15px;`}`,
+    `margin-top:38px;font-size:.9em;text-align:${center || divider ? 'center' : 'right'};border-top:1px solid ${mix(s.paper, a, 0.3)};padding-top:15px;`,
     items,
   )
 }

@@ -22,6 +22,12 @@ export function mix(base: string, accent: string, amount: number) {
   )
 }
 export const tint = (s: Article) => mix(s.paper, s.accent, 0.09)
+export function gradientCard(s: Article) {
+  const edge = mix(s.paper, s.accent, 0.28)
+  const mid = mix(s.paper, s.accent, 0.06)
+  const end = tint(s)
+  return `border:1px solid ${edge};border-radius:14px;background-color:${end};background-image:linear-gradient(135deg,${s.paper},${mid} 45%,${end} 85%);`
+}
 export function contrast(color: string) {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const c = parseInt(color.slice(i, i + 2), 16) / 255

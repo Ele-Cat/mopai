@@ -26,6 +26,9 @@ export function useEditor() {
   const revision = ref(0)
   function create(assets = images.value, content: Node | string = '') {
     return new Editor({
+      // Tauri authorizes style elements with a per-page nonce in release builds.
+      injectNonce:
+        document.querySelector<HTMLStyleElement>('head style[nonce]')?.nonce,
       extensions: [
         StarterKit.configure({ link: { openOnClick: false } }),
         Markdown,

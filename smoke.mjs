@@ -621,7 +621,38 @@ async function testWechat(browser, png) {
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
   p.setDefaultTimeout(5000)
+  // Tauri adds a nonce to the startup style and CSP when serving packaged HTML.
+  const config = JSON.parse(
+    (await readFile('src-tauri/tauri.conf.json', 'utf8')).replace(
+      /^\uFEFF/,
+      '',
+    ),
+  )
+  const releaseNonce = '1234567890'
+  const policy = config.app.security.csp.replace(
+    /style-src\s+[^;]+/,
+    `$& 'nonce-${releaseNonce}'`,
+  )
+  await p.route('http://127.0.0.1:4285/', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), 'content-security-policy': policy },
+      body: (await response.text()).replace(
+        '<style>',
+        `<style nonce="${releaseNonce}">`,
+      ),
+    })
+  })
   await p.goto('http://127.0.0.1:4285')
+  await p.locator('.presets .mini > section').first().waitFor()
+  assert.ok(
+    await p.locator('style[data-tiptap-style]').evaluate((el) => !!el.sheet),
+  )
+  const samples = await p
+    .locator('.presets .mini > section')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).paddingLeft))
+  assert.deepEqual(samples, Array(8).fill('13px'))
   const tab = (name) =>
     p.locator('.tabs').getByText(name, { exact: true }).click()
   const panel = p.locator('.settings')
@@ -661,6 +692,7 @@ async function testWechat(browser, png) {
   await panel.locator('.presets').getByText('微信经典').click()
   await tab('文案')
   await panel.getByLabel('作者名称').fill('作者 <b>乙</b>')
+  await panel.getByLabel('一句话简介').fill('分享写作工具')
   await panel.getByLabel('封面副标题').fill('封面测试')
   await panel.getByLabel('结尾互动文案').fill('留言分享')
   await panel.locator('input[type=file]').setInputFiles('public/mark.png')
@@ -685,7 +717,28 @@ async function testWechat(browser, png) {
     ['文章结尾', '作者卡片'],
   ])
     await choose(group, choice)
+  assert.equal(await panel.getByLabel('文章结尾：渐变作者卡片').count(), 0)
+  await choose('引用样式', '卡片')
+  assert.equal(await panel.getByLabel('引用样式：渐变').count(), 0)
+  const gradients = sheet.locator(
+    ':scope > section > section[style*="linear-gradient"]',
+  )
+  assert.equal(await gradients.count(), 2)
+  assert.equal((await gradients.first().innerText()).trim(), '阅读')
+  for (const card of await gradients.all()) {
+    const border = await card.evaluate((el) => el.style.borderWidth)
+    assert.equal(border, '1px')
+  }
+  assert.match(
+    await gradients.last().innerText(),
+    /我是 作者 <b>乙<\/b>，分享写作工具/,
+  )
+  const before = await gradients
+    .first()
+    .evaluate((el) => el.style.backgroundImage)
   await savePreset('组件')
+  await choose('文章结尾', '简约署名')
+  assert.doesNotMatch(await sheet.innerText(), /ABOUT AUTHOR/)
   await choose('有序列表', '普通编号')
   assert.doesNotMatch(await sheet.innerText(), /步骤 1/)
   await title('应用组件预设：我的组件')
@@ -705,6 +758,12 @@ async function testWechat(browser, png) {
   await panel.getByLabel('换模板时只替换主题').check()
   await panel.locator('.presets button').nth(2).click()
   assert.match(await sheet.innerText(), /步骤 1/)
+  const after = await gradients.evaluateAll((els) =>
+    els.map((el) => el.style.backgroundImage),
+  )
+  assert.equal(after.length, 2)
+  assert.notEqual(after[0], before)
+  assert.equal(after[0], after[1])
   await panel.locator('summary').filter({ hasText: '文章背景' }).click()
   await panel.locator('.textures').getByText('网格').click()
   await panel.locator('summary').filter({ hasText: '主题预设' }).click()
@@ -729,6 +788,7 @@ async function testWechat(browser, png) {
   })
   assert.match(html, /封面测试/)
   assert.match(html, /留言分享/)
+  assert.match(html, /ABOUT AUTHOR/)
   assert.doesNotMatch(html, /<b>乙<\/b>/)
   for (const action of ['导出 HTML', '导出文章长图']) {
     await title('更多导出选项')
@@ -739,6 +799,7 @@ async function testWechat(browser, png) {
       assert.match(file.toString(), /封面测试/)
       assert.match(file.toString(), /linear-gradient/)
       assert.match(file.toString(), /留言分享/)
+      assert.match(file.toString(), /ABOUT AUTHOR/)
     } else {
       assert.equal(file.toString('ascii', 1, 4), 'PNG')
       assert.equal(file.readUInt32BE(16), 780)
@@ -758,6 +819,8 @@ async function testWechat(browser, png) {
   const draft = JSON.parse(strFromU8(archive['document.json']))
   assert.deepEqual(Buffer.from(archive[draft.coverImage]), png)
   assert.equal(draft.wechat.ordered, '步骤导轨')
+  assert.equal(draft.wechat.quote, '卡片')
+  assert.equal(draft.wechat.ending, '作者卡片')
   assert.equal(draft.copy.subtitle, '封面测试')
   await p.reload()
   await importFile.setInputFiles({
@@ -766,6 +829,7 @@ async function testWechat(browser, png) {
     buffer,
   })
   await sheet.getByText('封面测试').waitFor()
+  await sheet.getByText('ABOUT AUTHOR').waitFor()
   assert.equal(await sheet.locator('img').count(), 2)
   assert.equal(await sheet.locator('span[style*="ffed91"]').count(), 4)
   await tab('组件')
@@ -776,6 +840,18 @@ async function testWechat(browser, png) {
     await p.locator('.caption').innerText(),
     /封面测试|留言分享/,
   )
+  await p.reload()
+  draft.wechat.quote = '渐变'
+  draft.wechat.ending = '渐变作者卡片'
+  draft.copy.subtitle = '旧版渐变草稿'
+  archive['document.json'] = strToU8(JSON.stringify(draft))
+  await importFile.setInputFiles({
+    name: 'gradient.mopai',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from(zipSync(archive, { level: 0 })),
+  })
+  await sheet.getByText('旧版渐变草稿').waitFor()
+  assert.equal(await gradients.count(), 2)
   await p.reload()
   const legacy = {
     version: 1,
