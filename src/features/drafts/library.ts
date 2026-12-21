@@ -38,9 +38,11 @@ export async function drafts() {
   return list.sort((a, b) => b.updated - a.updated)
 }
 export async function version(key: string) {
-  const file = await read<Blob | undefined>('versions', (s) => s.get(key))
+  const file = await read<Blob | ArrayBuffer | undefined>('versions', (s) =>
+    s.get(key),
+  )
   if (!file) throw Error('这个版本已被删除')
-  return file
+  return file instanceof Blob ? file : new Blob([file])
 }
 
 async function change(
@@ -68,17 +70,20 @@ async function change(
     tx.onabort = () => reject(tx.error ?? Error('草稿保存失败'))
   })
 }
-export function storeVersion(
+export async function storeVersion(
   entry: Omit<DraftEntry, 'versions' | 'updated'>,
   file: Blob,
   automatic: boolean,
 ) {
+  // WebKit can abort an IndexedDB transaction when it contains a Blob.
+  // Read before opening the transaction; older records remain readable as Blobs.
+  const bytes = await file.arrayBuffer()
   return change(entry.id, (old, entries, versions) => {
     const time = Date.now(),
       key = crypto.randomUUID()
     const history = [{ key, time, automatic }, ...(old?.versions ?? [])]
     for (const previous of history.splice(10)) versions.delete(previous.key)
-    versions.add(file, key)
+    versions.add(bytes, key)
     entries.put({
       ...entry,
       name: old?.name ?? entry.name,

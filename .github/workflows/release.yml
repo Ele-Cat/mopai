@@ -110,19 +110,17 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
+          set -x
           cd src-tauri/target/distribution
           dpkg-deb -x *.deb deb
           mkdir rpm
           rpm2cpio *.rpm | (cd rpm && cpio -idm)
           for format in deb rpm; do
+            cat "$format"/usr/share/applications/*.desktop
             grep -q 'application/x-mopai' "$format"/usr/share/applications/*.desktop
-            grep -q '%F' "$format"/usr/share/applications/*.desktop
+            grep -q '^Exec=mopai %f' "$format"/usr/share/applications/*.desktop
             test -s "$format/usr/share/mime/packages/studio.mopai.desktop.xml"
-            grep -aq "__TAURI_BUNDLE_TYPE_VAR_${format^^}" "$format/usr/bin/mopai"
-            if grep -aq '__TAURI_BUNDLE_TYPE_VAR_UNK' "$format/usr/bin/mopai"; then
-              echo "Missing Tauri package marker: $format"
-              exit 1
-            fi
+            test "$("$format/usr/bin/mopai" --package-info)" = "linux-$(uname -m)-$format"
           done
           # Launch the extracted app on an isolated display without touching user data.
           export WEBKIT_DISABLE_DMABUF_RENDERER=1

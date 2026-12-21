@@ -135,7 +135,7 @@ const devices = [
   min-width: 0;
   padding: 5px 6px;
   font-size: 12px;
-  font-family: 'Microsoft YaHei UI', sans-serif;
+  font-family: inherit;
 }
 @media (max-height: 760px) {
   .zoom {

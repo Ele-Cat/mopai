@@ -33,7 +33,7 @@ const { pages, index, cardHTML, dims } = toRefs(preview)
   padding: 4px 20px;
 }
 .thumbs button {
-  font: 11px 'Microsoft YaHei';
+  font-size: 11px;
   padding: 3px;
   border: 1px solid transparent;
   border-radius: 4px;

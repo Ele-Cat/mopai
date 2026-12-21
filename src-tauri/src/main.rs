@@ -9,6 +9,13 @@ use tauri::Manager;
 use tauri_plugin_window_state::StateFlags;
 
 fn main() {
+    // Inspect the actual package marker before initializing GTK on headless hosts.
+    #[cfg(target_os = "linux")]
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--package-info")) {
+        let (os, arch, package) = updates::desktop_info();
+        println!("{os}-{arch}-{package}");
+        return;
+    }
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             updates::desktop_info,

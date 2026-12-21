@@ -481,6 +481,9 @@ try {
   console.log('Auto-save, version limit and restart recovery passed')
   await testPreferences(browser)
   await testUpdates(browser)
+  await testUpdates(browser, ['macos', 'aarch64', 'app'], 'macOS Apple Silicon')
+  await testUpdates(browser, ['linux', 'x86_64', 'deb'], 'Linux x64 DEB')
+  await testUpdates(browser, ['linux', 'aarch64', 'rpm'], 'Linux ARM64 RPM')
   await testWorkspace(browser)
   await testMaterials(browser, png, gif)
   await testWechat(browser, png)
@@ -1064,13 +1067,24 @@ async function testPreferences(browser) {
 }
 
 // Exercise the shipped UI and JS plugin with an isolated desktop IPC boundary.
-async function testUpdates(browser) {
+async function testUpdates(
+  browser,
+  info = ['windows', 'x86_64', 'nsis'],
+  label = 'Windows x64',
+) {
   const p = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   p.setDefaultTimeout(6000)
-  await p.addInitScript(() => {
+  await p.addInitScript((info) => {
+    Object.defineProperty(navigator, 'platform', {
+      value: { macos: 'MacIntel', linux: 'Linux x86_64', windows: 'Win32' }[
+        info[0]
+      ],
+    })
     window.isTauri = true
     const state = (window.fixture = {
-      installed: false,
+      installed: info[0] !== 'windows',
+      restarts: 0,
+      failInstall: info[0] === 'linux',
       offline: false,
       badSignature: false,
       confirm: false,
@@ -1091,7 +1105,7 @@ async function testUpdates(browser) {
             state.settings = args.value
             return
           case 'desktop_info':
-            return ['windows', 'x86_64', 'nsis']
+            return info
           case 'installed_copy':
             return state.installed
           case 'plugin:updater|check':
@@ -1107,21 +1121,55 @@ async function testUpdates(browser) {
             if (state.badSignature) throw Error('Invalid signature')
             return 7
           case 'plugin:dialog|message':
-            return state.confirm ? '保存并安装' : '取消'
+            return state.confirm ? args.buttons.OkCancelCustom[0] : '取消'
           case 'plugin:dialog|save':
             return null
           case 'plugin:updater|install':
             state.installs++
+            if (state.failInstall) throw Error('authorization failed')
+            return
+          case 'restart_after_update':
+            state.restarts++
             return
         }
       },
     }
-  })
+  }, info)
   await p.goto('http://127.0.0.1:4285')
-  await p.locator('.tiptap').fill('保留我的未保存原稿')
+  await p.locator('.tiptap').waitFor()
   const click = async (name) =>
     p.getByRole('button', { name, exact: true }).click()
+  if (info[0] !== 'windows') {
+    const mac = info[0] === 'macos'
+    assert.equal(await p.locator('header .window').count(), 0)
+    await p.getByTitle(mac ? '保存草稿 ⌘+S' : '保存草稿 Ctrl+S').waitFor()
+    await p.keyboard.press(mac ? 'Meta+,' : 'Control+,')
+    await p.getByRole('tab', { name: '关于与更新' }).click()
+    await p.getByText(new RegExp(label)).waitFor()
+    await click('检查更新')
+    await click('下载更新')
+    await p.evaluate(() => {
+      window.fixture.confirm = true
+    })
+    if (!mac) {
+      await p.getByText(/可能需要系统管理员授权/).waitFor()
+      await click('安装并重启')
+      await p.getByText(/请检查安装权限/).waitFor()
+      assert.equal(await p.evaluate(() => window.fixture.restarts), 0)
+      await p.evaluate(() => {
+        window.fixture.failInstall = false
+      })
+    }
+    await click('安装并重启')
+    await p.waitForFunction(() => window.fixture.restarts === 1)
+    assert.equal(await p.evaluate(() => window.fixture.installs), mac ? 1 : 2)
+    await p.close()
+    console.log(`${label}: shortcuts, update and restart IPC passed`)
+    return
+  }
+  await p.locator('.tiptap').fill('保留我的未保存原稿')
   await click('查看更新')
+  await p.getByText(new RegExp(label)).waitFor()
   await p.getByText(/请从发布页下载/).waitFor()
   assert.equal(await p.getByRole('button', { name: '下载更新' }).count(), 0)
   await click('跳过此版本')

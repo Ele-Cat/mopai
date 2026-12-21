@@ -264,7 +264,9 @@ textarea {
   min-height: 250px;
   font:
     16px/2 Consolas,
+    Menlo,
     'Microsoft YaHei',
+    'Noto Sans Mono CJK SC',
     monospace;
 }
 textarea,

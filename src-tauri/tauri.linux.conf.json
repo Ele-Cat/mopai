@@ -18,11 +18,13 @@
     "targets": ["deb", "rpm"],
     "linux": {
       "deb": {
+        "desktopTemplate": "mopai.desktop",
         "files": {
           "/usr/share/mime/packages/studio.mopai.desktop.xml": "mopai.xml"
         }
       },
       "rpm": {
+        "desktopTemplate": "mopai.desktop",
         "files": {
           "/usr/share/mime/packages/studio.mopai.desktop.xml": "mopai.xml"
         }

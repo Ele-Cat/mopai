@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Mopai
+Name[zh_CN]=墨排
+Comment=Edit and publish articles
+Comment[zh_CN]=编辑和排版文章
+Exec={{exec}} %f
+StartupWMClass={{exec}}
+Icon={{icon}}
+Categories=Office;Publishing;
+MimeType=application/x-mopai;
+Terminal=false
