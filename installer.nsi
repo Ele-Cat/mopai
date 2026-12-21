@@ -1,8 +1,9 @@
 ﻿Unicode true
+!define APP_VERSION "0.1.0"
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 Name "墨排 · MOPAI"
-OutFile "release\Mopai-0.1.0-x64-Setup.exe"
+OutFile "release\Mopai-${APP_VERSION}-x64-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\Mopai"
 RequestExecutionLevel user
 Icon "src-tauri\icon.ico"
@@ -24,7 +25,7 @@ Section
   CreateShortcut "$SMPROGRAMS\墨排.lnk" "$INSTDIR\mopai.exe"
   CreateShortcut "$DESKTOP\墨排.lnk" "$INSTDIR\mopai.exe"
   WriteRegStr HKCU "${REGKEY}" "DisplayName" "墨排 · MOPAI"
-  WriteRegStr HKCU "${REGKEY}" "DisplayVersion" "0.1.0"
+  WriteRegStr HKCU "${REGKEY}" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKCU "${REGKEY}" "DisplayIcon" "$INSTDIR\mopai.exe"
   WriteRegStr HKCU "${REGKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${REGKEY}" "NoModify" 1

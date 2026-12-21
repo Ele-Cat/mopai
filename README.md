@@ -1,5 +1,7 @@
 # 墨排 · MOPAI
 
+[![CI](https://github.com/Ele-Cat/mopai/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Ele-Cat/mopai/actions/workflows/ci.yml) · [下载 Windows 版本](https://github.com/Ele-Cat/mopai/releases) · [手动打包](https://github.com/Ele-Cat/mopai/actions/workflows/release.yml)
+
 Windows 桌面排版工作台。Tauri 2、Vue 3、TypeScript、Vite、Tailwind CSS 4、Tiptap 3。无需登录，核心功能在本机运行。
 
 ## 使用
@@ -7,7 +9,7 @@ Windows 桌面排版工作台。Tauri 2、Vue 3、TypeScript、Vite、Tailwind C
 1. 点击「试用示例」查看效果，或将 UTF-8 编码的 Markdown、TXT 文件拖到原稿区。Markdown 首行 `# 标题` 导入时会提取至标题栏。也可以直接粘贴富文本，或在 Markdown 模式编辑。
 2. 公众号：在右侧「排版样式」选择模板、文章背景与基础排版，在「组件」按预览图组合章节、列表、引用、导读等，进入「文案」填写封面和作者信息，在「细节设置」调整关键词、间距等。使用「复制到公众号」或旁边的菜单导出。公众号后台可能过滤内嵌图片、链接与部分样式，务必在发布前预览。未随文章提供的外部或相对路径图片请重新插入本地文件。
 3. 小红书：按实际高度分页，分隔线 `---` 强制另起一页；选择画幅、封面、背景与个人水印。批量导出会在选定目录中新建带时间戳的文件夹，写入 PNG 和发布文案。文案由原稿提取，不执行 AI 改写。
-4. 当前设置可存为个人模板，偏好设置里可备份 JSON。草稿和图片独立于配置保存。外部剪贴板和手动导出的文件由系统管理。
+4. 按 Ctrl+, 打开偏好设置，用左侧分类或 ↑ / ↓ 切换，Esc 关闭。通用设置可切换外观、恢复栏宽、选择桌面端关闭行为；预览设置与工作台同步；草稿与保存可调整自动保存间隔；配置管理可导出或导入 JSON 备份。草稿和图片独立于配置保存。外部剪贴板和手动导出的文件由系统管理。
 
 **公众号排版**：内置模板默认应用整套样式，开启「换模板时只替换主题」后只更新配色、字体、间距和背景。主题、组件、文案三类预设可分别命名、保存、应用和删除。个人完整模板保留主题、组件和细节；作者与封面文案使用独立文案预设。文案预设不会替换原稿标题和图片。关键词用逗号分隔；匹配正文、列表、引用中的连续文字，跳过代码与标题。图片图注来自图片描述。
 
@@ -63,8 +65,17 @@ Windows 需要 Node.js 22.12+、Rust MSVC、Visual Studio C++ 构建工具、Web
 
 **扩展平台**：在 `features/` 下实现渲染、模板、预览、设置和操作组件；在 `config/` 补充配置校验与默认值，并在 `platforms.ts` 注册组件。再接入模板选择、预览计算、导出和快捷键，补充 `smoke.mjs` 回归场景。
 
+## GitHub Actions 打包与发布
+
+- 推送到 `master` 或向它提交 PR 时，[CI](https://github.com/Ele-Cat/mopai/actions/workflows/ci.yml) 在 Windows x64 上校验版本，执行 `npm ci`、`npm run check` 和 `cargo test --locked --manifest-path src-tauri/Cargo.toml`。使用托管环境预装的 Chrome、MSVC 和 Rust，通过 Actions 缓存 npm 下载和 Cargo 编译依赖。
+- 测试包：在 [Windows Build](https://github.com/Ele-Cat/mopai/actions/workflows/release.yml) 选择 **Run workflow**，选择分支后运行。在该次运行的 Artifacts 中下载 `Mopai-Windows-x64`（保留 14 天）。手动运行只生成测试包，即使选中标签也不会发布。
+- 正式版：在准备发布的提交上创建并推送 `v主版本.次版本.修订号` 标签。只有新推送的稳定版标签才触发发布；版本必须与项目一致。检查、打包和 SHA256 校验成功后，工作流使用 GitHub 自动提供的 `GITHUB_TOKEN` 创建 Release 并生成说明。仅发布任务申请 `contents: write`，需要仓库允许 Actions 写入发布内容。推送标签会直接发布，请先验证测试包。
+- 当前版本首次发布可直接运行 `npm run version:check` 核对版本。后续迭代用 `npm run version:patch`、`npm run version:minor` 或 `npm run version:major` 同步更新前端、Tauri、Rust、锁文件和本地备用安装器。脚本只修改文件，请提交版本修改后再打标签。例如版本为 `0.1.0` 时，标签为 `v0.1.0`。
+
+发布文件为 `Mopai-<版本>-Windows-x64-Setup.exe`、`Mopai-<版本>-Windows-x64-Portable.zip` 和 `SHA256SUMS.txt`。可用 PowerShell 的 `Get-FileHash <文件路径> -Algorithm SHA256` 核对下载内容。当前未使用 Windows 代码签名，系统可能提示未知发布者。免安装版解压后运行 `mopai.exe`，需要 WebView2，仍使用系统应用数据目录，不会注册文件关联。
+
 ## 本机发布文件
 
-`release/mopai.exe` 可直接启动；`release/Mopai-0.1.0-x64-Setup.exe` 为本机 NSIS 3.11 制作的简体中文安装程序，要求 Windows x64 已具备 WebView2 Runtime。安装至当前用户的程序目录，生成开始菜单和桌面快捷方式。
+`release/mopai.exe` 可直接启动；`release/Mopai-<版本>-x64-Setup.exe` 为本机 NSIS 3.11 制作的简体中文安装程序，要求 Windows x64 已具备 WebView2 Runtime。安装至当前用户的程序目录，生成开始菜单和桌面快捷方式。
 
 如果机器未配置 SDK，`package-windows.cmd` 可用 vswhere 启动 VS Developer Command Prompt，并读取 `src-tauri/target/sdk/c` 下的 SDK（Microsoft.Windows.SDK.CPP 与 Microsoft.Windows.SDK.CPP.x64 10.0.26100.7705，来自 NuGet）。若 Tauri 默认 NSIS 工具下载超时，可以在生成 release 可执行文件后直接用本机 `makensis.exe installer.nsi` 打包，输出至 `release/`。

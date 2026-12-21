@@ -143,7 +143,7 @@ useShortcuts({ busy, view, toggle, open, save, settings: openSettings, output })
     </aside>
   </main>
   <DraftDialog ref="draftBox" :restore="restore" />
-  <SettingsDialog ref="settings" />
+  <SettingsDialog ref="settings" @reset-layout="reset" />
   <div class="capture" ref="capture" />
 </template>
 <style scoped>

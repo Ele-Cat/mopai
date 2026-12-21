@@ -1,0 +1,30 @@
+name: Check Mopai
+description: Verify the version, build the frontend and test both sides of the Windows app
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      with:
+        node-version: 22
+        cache: npm
+    - name: Check versions and release tag
+      shell: pwsh
+      env:
+        RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name || '' }}
+      run: node scripts/version.mjs check
+    - name: Select stable Rust (Windows x64)
+      shell: pwsh
+      run: rustup default stable-x86_64-pc-windows-msvc
+    - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+      with:
+        workspaces: src-tauri -> target
+        save-if: ${{ github.event_name != 'pull_request' }}
+    - name: Install locked dependencies
+      shell: pwsh
+      run: npm ci
+    - name: Type check, build and run Chrome smoke tests
+      shell: pwsh
+      run: npm run check
+    - name: Compile and test Rust
+      shell: pwsh
+      run: cargo test --locked --manifest-path src-tauri/Cargo.toml

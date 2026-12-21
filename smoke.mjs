@@ -119,6 +119,8 @@ try {
   // Load a v1 backup, apply a personal template, and edit in the same session.
   await page.keyboard.press('Control+,')
   const preferences = page.locator('dialog[open]')
+  await preferences.getByRole('tab', { name: '配置管理' }).click()
+  page.once('dialog', (dialog) => dialog.accept())
   await preferences.locator('input[accept=".json"]').setInputFiles({
     name: 'settings.json',
     mimeType: 'application/json',
@@ -176,7 +178,7 @@ try {
     await page.evaluate(() => JSON.stringify(localStorage)),
     /测试标题|测试内容/,
   )
-  const sync = page.getByLabel('同步滚动')
+  const sync = page.getByLabel('同步滚动', { exact: true })
   assert.equal(await sync.inputValue(), 'both')
   await click('Markdown')
   await md.fill(
@@ -477,6 +479,7 @@ try {
   assert.equal(await page.locator('.title').inputValue(), '自动保存测试 11')
   assert.equal(await md.inputValue(), info.source)
   console.log('Auto-save, version limit and restart recovery passed')
+  await testPreferences(browser)
   await testWorkspace(browser)
   await testMaterials(browser, png, gif)
   await testWechat(browser, png)
@@ -905,7 +908,10 @@ async function testWorkspace(browser) {
   const rich = p.locator('.tiptap'),
     md = p.locator('.compose textarea')
   await rich.waitFor()
-  assert.equal(await p.getByLabel('同步滚动').inputValue(), 'both')
+  assert.equal(
+    await p.getByLabel('同步滚动', { exact: true }).inputValue(),
+    'both',
+  )
   assert.deepEqual(
     await p
       .locator('main > .pane')
@@ -982,4 +988,71 @@ async function testWorkspace(browser) {
   console.log(
     'Editor undo/redo, outline, default reverse sync, responsive layout and device/card preview passed',
   )
+}
+
+async function testPreferences(browser) {
+  const p = await browser.newPage({ viewport: { width: 1100, height: 680 } })
+  p.setDefaultTimeout(5000)
+  await p.goto('http://127.0.0.1:4285')
+  await p.locator('.tiptap').waitFor()
+  const dialog = p.getByRole('dialog', { name: '偏好设置' })
+  const tab = (name) => dialog.getByRole('tab', { name })
+  await p.getByRole('separator', { name: '原稿宽度' }).press('ArrowLeft')
+  await p.keyboard.press('Control+,')
+  assert.equal(
+    await dialog.getByRole('tab', { selected: true }).innerText(),
+    '通用设置',
+  )
+  await dialog.getByText('恢复默认宽度').click()
+  assert.equal((await p.locator('.compose').boundingBox()).width, 385)
+  await dialog.getByText('深色', { exact: true }).click()
+  await p.locator('.app.dark').waitFor()
+  await tab('通用设置').press('ArrowDown')
+  await dialog.getByLabel('预览背景').selectOption('暖白')
+  await dialog.getByLabel('公众号预览模式').selectOption('phone')
+  await dialog.getByLabel('公众号同步滚动').selectOption('follow')
+  await tab('草稿与保存').click()
+  const interval = dialog.getByLabel('保存间隔')
+  assert.ok(await interval.isDisabled())
+  await dialog.getByLabel('自动保存到草稿箱').check()
+  await interval.selectOption('60')
+  await tab('草稿与保存').press('End')
+  await dialog.locator('input[type=file]').setInputFiles({
+    name: 'bad.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{}'),
+  })
+  await dialog.getByText(/无法导入/).waitFor()
+  p.once('dialog', (d) => d.dismiss())
+  await dialog.getByText('恢复默认配置', { exact: true }).click()
+  const download = p.waitForEvent('download')
+  await dialog.getByText('导出配置').click()
+  const backup = JSON.parse(
+    await readFile(await (await download).path(), 'utf8'),
+  )
+  assert.equal(backup.autoSave, true)
+  assert.equal(backup.saveInterval, 60)
+  assert.equal(backup.scrollSync, 'follow')
+  await tab('配置管理').press('Home')
+  await dialog.getByRole('tabpanel', { name: '通用设置' }).waitFor()
+  await p.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  await p.waitForFunction(
+    () =>
+      JSON.parse(localStorage.getItem('mopai.settings'))?.saveInterval === 60,
+  )
+  await p.reload()
+  await p.locator('.app.dark .preview[data-tone="暖白"]').waitFor()
+  assert.equal(
+    await p.getByLabel('同步滚动', { exact: true }).inputValue(),
+    'follow',
+  )
+  assert.equal(
+    await p
+      .getByTitle('手机预览', { exact: true })
+      .getAttribute('aria-pressed'),
+    'true',
+  )
+  await p.close()
+  console.log('Preferences navigation, layout, backup and persistence passed')
 }
