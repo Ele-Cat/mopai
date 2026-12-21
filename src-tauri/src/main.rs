@@ -3,6 +3,7 @@
 mod drafts;
 mod materials;
 mod tray;
+mod updates;
 use std::{thread, time::Duration};
 use tauri::Manager;
 use tauri_plugin_window_state::StateFlags;
@@ -10,6 +11,8 @@ use tauri_plugin_window_state::StateFlags;
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
+            updates::installed_copy,
+            updates::open_project_page,
             tray::hide_to_tray,
             tray::tray_action,
             drafts::write_draft,
@@ -43,6 +46,7 @@ fn main() {
             });
             Ok(())
         })
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_clipboard_manager::init())

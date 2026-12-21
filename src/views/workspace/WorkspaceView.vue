@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { useUpdates } from '@/features/settings/updates'
+import { desktop } from '@/services/desktop'
 import DraftDialog from '@/features/drafts/DraftDialog.vue'
 import { useDraftStore } from '@/features/drafts/store'
 import type { LoadedDraft } from '@/features/drafts/format'
@@ -41,6 +43,21 @@ const {
 const preview = providePreview()
 const { output } = useExport(preview, busy, () => editor.value!.markdown())
 const draft = useDraftStore()
+const updates = useUpdates()
+let checkTimer: number | undefined
+onMounted(() => {
+  if (desktop && !import.meta.env.DEV)
+    checkTimer = window.setTimeout(() => updates.check(true), 3000)
+})
+onUnmounted(() => clearTimeout(checkTimer))
+watch(
+  () => updates.phase,
+  (phase, previous) => {
+    if (phase === 'installing') busy.value = '正在准备安装更新…'
+    else if (previous === 'installing') busy.value = ''
+  },
+  { flush: 'sync' },
+)
 const draftBox = ref<InstanceType<typeof DraftDialog>>()
 const notice = useToast()
 async function save(as = false) {
@@ -97,6 +114,16 @@ useShortcuts({ busy, view, toggle, open, save, settings: openSettings, output })
     @styles="toggleStyles"
     @settings="openSettings"
   />
+  <div
+    v-if="updates.announce && updates.update"
+    class="restore-bar"
+    role="status"
+  >
+    发现墨排新版本 v{{ updates.update.version }}
+    <button class="link" @click="settings?.showModal(true)">查看更新</button>
+    <button class="link" @click="updates.announce = false">稍后提醒</button>
+    <button class="link" @click="updates.toggleSkip()">跳过此版本</button>
+  </div>
   <div v-if="draft.recovery && !draft.id && !has" class="restore-bar">
     有一篇自动保存的草稿可恢复。
     <button class="link" @click="draftBox?.open()">查看草稿箱</button>

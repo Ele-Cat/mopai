@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { nextTick, ref, useTemplateRef, watch } from 'vue'
 import {
   Archive,
   Database,
+  Info,
   Laptop,
   Monitor,
   Moon,
@@ -14,6 +15,8 @@ import { storeToRefs } from 'pinia'
 import { version } from '../../../package.json'
 import { desktop } from '@/services/desktop'
 import { useSettingsStore } from '@/stores/settings'
+import AboutSettings from './AboutSettings.vue'
+import { useUpdates } from './updates'
 import ConfigOptions from './ConfigOptions.vue'
 
 const tabs = [
@@ -21,6 +24,7 @@ const tabs = [
   ['preview', '预览设置', Monitor],
   ['drafts', '草稿与保存', Archive],
   ['config', '配置管理', Database],
+  ['about', '关于与更新', Info],
 ] as const
 const appearances = [
   ['跟随系统', Laptop],
@@ -30,15 +34,24 @@ const appearances = [
 const { cfg, error } = storeToRefs(useSettingsStore())
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const active = ref(0)
+const updates = useUpdates()
 const emit = defineEmits<{ resetLayout: [] }>()
 
 defineExpose({
-  showModal() {
+  async showModal(about = false) {
+    if (about) {
+      active.value = tabs.length - 1
+      updates.announce = false
+      await nextTick()
+    }
     dialog.value?.showModal()
     dialog.value
       ?.querySelector<HTMLButtonElement>('[aria-selected="true"]')
       ?.focus()
   },
+})
+watch(active, (index) => {
+  if (tabs[index][0] === 'about') updates.announce = false
 })
 function navigate(event: KeyboardEvent) {
   const count = tabs.length
@@ -65,7 +78,12 @@ function navigate(event: KeyboardEvent) {
 </script>
 
 <template>
-  <dialog class="preferences" ref="dialog" aria-labelledby="preferences-title">
+  <dialog
+    @cancel="updates.phase === 'installing' && $event.preventDefault()"
+    class="preferences"
+    ref="dialog"
+    aria-labelledby="preferences-title"
+  >
     <div class="rail">
       <h2 id="preferences-title">偏好设置</h2>
       <div
@@ -82,6 +100,7 @@ function navigate(event: KeyboardEvent) {
           :aria-selected="active === i"
           :aria-controls="`panel-${key}`"
           :tabindex="active === i ? 0 : -1"
+          :disabled="updates.phase === 'installing'"
           @click="active = i"
         >
           <component :is="icon" aria-hidden="true" />{{ name }}
@@ -92,7 +111,12 @@ function navigate(event: KeyboardEvent) {
     <div class="content">
       <div class="row heading">
         <h3>{{ tabs[active][1] }}</h3>
-        <button class="ico" aria-label="关闭" @click="dialog?.close()">
+        <button
+          class="ico"
+          :disabled="updates.phase === 'installing'"
+          aria-label="关闭"
+          @click="dialog?.close()"
+        >
           <X />
         </button>
       </div>
@@ -202,6 +226,7 @@ function navigate(event: KeyboardEvent) {
             </div>
           </div>
         </template>
+        <AboutSettings v-else-if="key === 'about'" />
         <ConfigOptions v-else-if="active === i" />
       </section>
       <p class="hint" role="status">
@@ -213,8 +238,8 @@ function navigate(event: KeyboardEvent) {
 
 <style scoped>
 .preferences {
-  width: min(720px, 94vw);
-  height: min(444px, 90vh);
+  width: min(880px, 94vw);
+  height: min(568px, 90vh);
   border: 0;
   border-radius: 12px;
   padding: 0;
@@ -223,7 +248,7 @@ function navigate(event: KeyboardEvent) {
 }
 .preferences[open] {
   display: grid;
-  grid-template-columns: 176px minmax(0, 1fr);
+  grid-template-columns: 204px minmax(0, 1fr);
 }
 .rail,
 .content {
@@ -241,7 +266,7 @@ h2,
 .heading {
   display: flex;
   align-items: center;
-  min-height: 68px;
+  min-height: 76px;
 }
 h2,
 h3 {
@@ -264,7 +289,7 @@ h2,
   align-items: center;
   gap: 10px;
   padding: 0 14px;
-  height: 42px;
+  height: 46px;
   border-radius: 7px;
 }
 [role='tab']:hover {
@@ -280,7 +305,7 @@ h2,
   font-size: 12px;
 }
 .content {
-  padding: 0 28px;
+  padding: 0 32px;
 }
 .heading {
   border-bottom: 1px solid var(--line);
@@ -289,12 +314,13 @@ h2,
   margin-right: -6px;
 }
 section {
+  padding-inline: 3px;
+  margin-inline: -3px;
   color: var(--ink);
 }
-section .row,
 section :deep(.row) {
-  min-height: 76px;
-  padding: 16px 0;
+  min-height: 84px;
+  padding: 18px 0;
   gap: 16px;
 }
 section :deep(.row + .row),
@@ -354,7 +380,7 @@ fieldset {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 42px;
+  height: 46px;
   border: 1px solid var(--line);
   border-radius: 7px;
 }

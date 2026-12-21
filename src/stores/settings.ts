@@ -14,7 +14,10 @@ export const useSettingsStore = defineStore('settings', () => {
     clearTimeout(timer)
     const safe = parseConfig(cfg.value)
     pending = pending
-      .then(() => saveSettings(safe))
+      .then(async () => {
+        await saveSettings(safe)
+        error.value = ''
+      })
       .catch(() => {
         error.value = '配置保存失败，请导出配置备份'
       })

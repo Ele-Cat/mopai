@@ -480,6 +480,7 @@ try {
   assert.equal(await md.inputValue(), info.source)
   console.log('Auto-save, version limit and restart recovery passed')
   await testPreferences(browser)
+  await testUpdates(browser)
   await testWorkspace(browser)
   await testMaterials(browser, png, gif)
   await testWechat(browser, png)
@@ -1017,6 +1018,11 @@ async function testPreferences(browser) {
   await dialog.getByLabel('自动保存到草稿箱').check()
   await interval.selectOption('60')
   await tab('草稿与保存').press('End')
+  await dialog.getByRole('tabpanel', { name: '关于与更新' }).waitFor()
+  await dialog.getByText('下载桌面版', { exact: true }).waitFor()
+  assert.equal((await dialog.boundingBox()).width, 880)
+  assert.equal((await dialog.boundingBox()).height, 568)
+  await tab('关于与更新').press('ArrowUp')
   await dialog.locator('input[type=file]').setInputFiles({
     name: 'bad.json',
     mimeType: 'application/json',
@@ -1055,4 +1061,104 @@ async function testPreferences(browser) {
   )
   await p.close()
   console.log('Preferences navigation, layout, backup and persistence passed')
+}
+
+// Exercise the shipped UI and JS plugin with an isolated desktop IPC boundary.
+async function testUpdates(browser) {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  p.setDefaultTimeout(6000)
+  await p.addInitScript(() => {
+    window.isTauri = true
+    const state = (window.fixture = {
+      installed: false,
+      offline: false,
+      badSignature: false,
+      confirm: false,
+      installs: 0,
+      checks: 0,
+      settings: { version: 1 },
+    })
+    window.__TAURI_INTERNALS__ = {
+      metadata: { currentWindow: { label: 'main' } },
+      transformCallback: () => 1,
+      async invoke(cmd, args) {
+        switch (cmd) {
+          case 'plugin:store|load':
+            return 5
+          case 'plugin:store|get':
+            return [state.settings, true]
+          case 'plugin:store|set':
+            state.settings = args.value
+            return
+          case 'installed_copy':
+            return state.installed
+          case 'plugin:updater|check':
+            state.checks++
+            if (state.offline) throw Error('offline')
+            return {
+              rid: 6,
+              version: '1.2.3',
+              body: '新的排版工具',
+              date: '2026-12-21T00:00:00Z',
+            }
+          case 'plugin:updater|download':
+            if (state.badSignature) throw Error('Invalid signature')
+            return 7
+          case 'plugin:dialog|message':
+            return state.confirm ? '保存并安装' : '取消'
+          case 'plugin:dialog|save':
+            return null
+          case 'plugin:updater|install':
+            state.installs++
+            return
+        }
+      },
+    }
+  })
+  await p.goto('http://127.0.0.1:4285')
+  await p.locator('.tiptap').fill('保留我的未保存原稿')
+  const click = async (name) =>
+    p.getByRole('button', { name, exact: true }).click()
+  await click('查看更新')
+  await p.getByText(/免安装版请下载/).waitFor()
+  assert.equal(await p.getByRole('button', { name: '下载更新' }).count(), 0)
+  await click('跳过此版本')
+  await p.waitForFunction(
+    () => window.fixture.settings.skippedUpdate === '1.2.3',
+  )
+  await p.getByLabel('启动时自动检查更新').uncheck()
+  await p.waitForFunction(
+    () => window.fixture.settings.autoCheckUpdates === false,
+  )
+  await p.evaluate(() => {
+    window.fixture.offline = true
+  })
+  await click('检查更新')
+  await p.getByText(/无法获取更新信息/).waitFor()
+  await p.evaluate(() =>
+    Object.assign(window.fixture, {
+      offline: false,
+      installed: true,
+      badSignature: true,
+    }),
+  )
+  await click('检查更新')
+  await click('下载更新')
+  await p.getByText(/已阻止安装/).waitFor()
+  await p.evaluate(() => {
+    window.fixture.badSignature = false
+  })
+  await click('下载更新')
+  await click('保存并安装')
+  await p.evaluate(() => {
+    window.fixture.confirm = true
+  })
+  await click('保存并安装')
+  await p.getByText(/未保存原稿，已取消安装/).waitFor()
+  assert.equal(await p.evaluate(() => window.fixture.installs), 0)
+  assert.equal(await p.locator('.tiptap').innerText(), '保留我的未保存原稿')
+  await p.close()
+  console.log(
+    'Updater: portable, skip, offline, signature and cancelled save passed',
+  )
 }

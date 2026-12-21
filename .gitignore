@@ -3,3 +3,8 @@ dist/
 src-tauri/target/
 src-tauri/gen/
 *.log
+# Keep signing credentials outside the repository.
+*.key
+*.dpapi
+.env
+.env.*

@@ -14,6 +14,8 @@ const schema = z.object({
   platform: z.enum(['wechat', 'red']).default('wechat'),
   scrollSync: z.enum(['off', 'follow', 'both']).default('both'),
   mode: z.enum(['rich', 'md']).default('rich'),
+  autoCheckUpdates: z.boolean().default(true),
+  skippedUpdate: z.string().max(64).default(''),
   autoSave: z.boolean().default(false),
   saveInterval: z
     .union([z.literal(15), z.literal(30), z.literal(60), z.literal(300)])

@@ -1,6 +1,6 @@
 [package]
 name = "mopai"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 
 [build-dependencies]
@@ -14,7 +14,16 @@ tauri-plugin-store = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-window-state = "2"
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["native-tls", "system-proxy"] }
+serde_json = "1"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]
+
+[target."cfg(windows)".dependencies]
+windows-registry = "0.6"
+
+[dev-dependencies]
+base64 = "0.22"
+minisign-verify = "0.3.2"
 

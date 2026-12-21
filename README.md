@@ -11,6 +11,11 @@ Windows 桌面排版工作台。Tauri 2、Vue 3、TypeScript、Vite、Tailwind C
 3. 小红书：按实际高度分页，分隔线 `---` 强制另起一页；选择画幅、封面、背景与个人水印。批量导出会在选定目录中新建带时间戳的文件夹，写入 PNG 和发布文案。文案由原稿提取，不执行 AI 改写。
 4. 按 Ctrl+, 打开偏好设置，用左侧分类或 ↑ / ↓ 切换，Esc 关闭。通用设置可切换外观、恢复栏宽、选择桌面端关闭行为；预览设置与工作台同步；草稿与保存可调整自动保存间隔；配置管理可导出或导入 JSON 备份。草稿和图片独立于配置保存。外部剪贴板和手动导出的文件由系统管理。
 
+**关于与更新**：v0.1.0 用户需要先从 [GitHub Releases](https://github.com/Ele-Cat/mopai/releases) 手动安装一次支持更新的版本。按 Ctrl+, 进入「关于与更新」，可手动检查、查看更新日志，或关闭默认开启的启动检查。启动检查会向 GitHub 请求最新正式版清单，不上传原稿、图片或偏好；离线时仍可编辑。点「稍后提醒」后下次启动再提示；跳过某一版后仍可手动查看并恢复提醒。
+
+- Windows x64 安装版：点击「下载更新」，通过签名及版本校验后确认安装。未保存时会先提示保存，取消保存或写入失败都会中止安装。安装后自动重启，已保存的文章可在草稿箱或原文件中打开。
+- 免安装版或无法确认安装位置时：点击「前往下载」，下载新版 `Portable.zip`，退出墨排后解压替换程序。无需删除配置或数据目录。
+
 **公众号排版**：内置模板默认应用整套样式，开启「换模板时只替换主题」后只更新配色、字体、间距和背景。主题、组件、文案三类预设可分别命名、保存、应用和删除。个人完整模板保留主题、组件和细节；作者与封面文案使用独立文案预设。文案预设不会替换原稿标题和图片。关键词用逗号分隔；匹配正文、列表、引用中的连续文字，跳过代码与标题。图片图注来自图片描述。
 
 **公众号草稿与发布**：头图、副标题、标签、作者、互动文案、关键词随 `.mopai` 保存。只有手动保存文案预设时才将文案写入配置。公众号 HTML 和长图包含这些排版内容，Markdown 和小红书仍使用原稿。微信可能过滤纹理、渐变和阴影，复制前可查看「排版检查」。
@@ -72,7 +77,13 @@ Windows 需要 Node.js 22.12+、Rust MSVC、Visual Studio C++ 构建工具、Web
 - 正式版：在准备发布的提交上创建并推送 `v主版本.次版本.修订号` 标签。只有新推送的稳定版标签才触发发布；版本必须与项目一致。检查、打包和 SHA256 校验成功后，工作流使用 GitHub 自动提供的 `GITHUB_TOKEN` 创建 Release 并生成说明。仅发布任务申请 `contents: write`，需要仓库允许 Actions 写入发布内容。推送标签会直接发布，请先验证测试包。
 - 当前版本首次发布可直接运行 `npm run version:check` 核对版本。后续迭代用 `npm run version:patch`、`npm run version:minor` 或 `npm run version:major` 同步更新前端、Tauri、Rust、锁文件和本地备用安装器。脚本只修改文件，请提交版本修改后再打标签。例如版本为 `0.1.0` 时，标签为 `v0.1.0`。
 
-发布文件为 `Mopai-<版本>-Windows-x64-Setup.exe`、`Mopai-<版本>-Windows-x64-Portable.zip` 和 `SHA256SUMS.txt`。可用 PowerShell 的 `Get-FileHash <文件路径> -Algorithm SHA256` 核对下载内容。当前未使用 Windows 代码签名，系统可能提示未知发布者。免安装版解压后运行 `mopai.exe`，需要 WebView2，仍使用系统应用数据目录，不会注册文件关联。
+### 更新签名与首次发布
+
+1. 正式签名公钥已固定在 `src-tauri/tauri.conf.json`。本机使用当前 Windows 账户的 `%USERPROFILE%\.tauri\mopai` 目录保存 `updater.key`、`updater.key.pub` 与 DPAPI 加密的 `password.dpapi`。请将私钥、对应密码和公钥安全备份到独立的加密存储；DPAPI 文件绑定本机账户，单独复制到另一台机器无法作为密码备份。切勿将密钥或密码提交、打印到日志或发到聊天中。丢失签名密钥将使已安装客户端无法信任后续更新。
+2. 在可信的本机使用已授权管理仓库 Secrets 的 GitHub CLI，运行 `./scripts/configure-updater.ps1`，写入 `Ele-Cat/mopai` 的 Actions Secrets：`TAURI_SIGNING_PRIVATE_KEY`（加密私钥文件内容）和 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`（对应密码）。脚本校验公钥，拒绝覆盖同名项。仅稳定版标签构建使用这两个值。缺失、签名错误或版本不符时停止发布；普通 CI 和手动测试包无需私钥。
+3. 编写 `releases/<版本>.md` 作为客户端纯文本更新说明，缺省时显示版本和更新日志提示。正式构建合并 `src-tauri/updater.conf.json`，执行 `node scripts/package-windows.mjs --signed`，用内置公钥校验安装文件与版本。发布后确认 [latest.json](https://github.com/Ele-Cat/mopai/releases/latest/download/latest.json) 指向本次标签下的 `windows-x86_64` 安装程序。仅有 v0.1.0 的 Release 不包含此清单。
+
+发布文件为 `Mopai-<版本>-Windows-x64-Setup.exe`、`Mopai-<版本>-Windows-x64-Portable.zip`、安装包签名 `.exe.sig`、`latest.json` 和 `SHA256SUMS.txt`。可用 PowerShell 的 `Get-FileHash <文件路径> -Algorithm SHA256` 核对下载内容。Tauri 更新签名供客户端验证安装包。当前未使用 Windows 代码签名，系统可能提示未知发布者。免安装版解压后运行 `mopai.exe`，需要 WebView2，仍使用系统应用数据目录，不会注册文件关联。
 
 ## 本机发布文件
 
