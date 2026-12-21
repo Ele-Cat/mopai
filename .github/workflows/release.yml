@@ -1,4 +1,4 @@
-name: Windows Build
+name: Desktop Build
 
 on:
   workflow_dispatch:
@@ -7,48 +7,186 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  build:
+  checks:
     runs-on: windows-2025
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: ./.github/actions/check
-      - name: Build manual test package
-        if: github.event_name == 'workflow_dispatch'
+      - name: Verify the tagged commit passed master CI
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          npm run package -- --ci -- --locked
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          node scripts/package-windows.mjs
-      - name: Build signed updater for a release tag
+          node scripts/version.mjs check
+          result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=master&event=push&head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0].conclusion')
+          if [[ "$result" != success ]]; then
+            echo 'The latest master push CI for this exact commit must pass before release.'
+            exit 1
+          fi
+      - uses: ./.github/actions/check
+        if: github.event_name == 'workflow_dispatch'
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {
+              os: windows,
+              arch: x64,
+              runner: windows-2025,
+              target: x86_64-pc-windows-msvc,
+            }
+          - {
+              os: windows,
+              arch: arm64,
+              runner: windows-2025,
+              target: aarch64-pc-windows-msvc,
+            }
+          - {
+              os: darwin,
+              arch: x64,
+              runner: macos-15,
+              target: x86_64-apple-darwin,
+            }
+          - {
+              os: darwin,
+              arch: arm64,
+              runner: macos-15,
+              target: aarch64-apple-darwin,
+            }
+          - {
+              os: linux,
+              arch: x64,
+              runner: ubuntu-24.04,
+              target: x86_64-unknown-linux-gnu,
+            }
+          - {
+              os: linux,
+              arch: arm64,
+              runner: ubuntu-24.04-arm,
+              target: aarch64-unknown-linux-gnu,
+            }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      RUST_TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Linux build and package tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev rpm cpio xvfb xauth xdotool dbus-x11
+      - name: Select stable Rust and target
+        shell: bash
+        run: |
+          rustup default stable
+          rustup target add "$RUST_TARGET"
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+        with:
+          workspaces: src-tauri -> target
+          key: ${{ matrix.target }}
+      - run: npm ci
+      - name: Build native installer
+        shell: bash
+        run: npm run package -- --ci --target "$RUST_TARGET" -- --locked
+      - name: Check package architecture, prepare installers and update files
+        run: node scripts/package-desktop.mjs collect ${{ matrix.os }} ${{ matrix.arch }}
+      - name: Inspect Linux desktop entries and bundled update targets
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cd src-tauri/target/distribution
+          dpkg-deb -x *.deb deb
+          mkdir rpm
+          rpm2cpio *.rpm | (cd rpm && cpio -idm)
+          for format in deb rpm; do
+            grep -q 'application/x-mopai' "$format"/usr/share/applications/*.desktop
+            grep -q '%F' "$format"/usr/share/applications/*.desktop
+            test -s "$format/usr/share/mime/packages/studio.mopai.desktop.xml"
+            grep -aq "__TAURI_BUNDLE_TYPE_VAR_${format^^}" "$format/usr/bin/mopai"
+            if grep -aq '__TAURI_BUNDLE_TYPE_VAR_UNK' "$format/usr/bin/mopai"; then
+              echo "Missing Tauri package marker: $format"
+              exit 1
+            fi
+          done
+          # Launch the extracted app on an isolated display without touching user data.
+          export WEBKIT_DISABLE_DMABUF_RENDERER=1
+          xvfb-run -a dbus-run-session -- bash -ec '
+            deb/usr/bin/mopai &
+            pid=$!
+            trap "kill $pid 2>/dev/null || :" EXIT
+            timeout 45 xdotool search --sync --onlyvisible --pid "$pid" --name MOPAI
+            kill -0 "$pid"
+          '
+          rm -rf deb rpm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-${{ matrix.os }}-${{ matrix.arch }}
+          path: src-tauri/target/distribution/*
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  assemble:
+    needs: [checks, build]
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+        with:
+          workspaces: src-tauri -> target
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: src-tauri/target/distribution
+      - name: Sign test manifest with an ephemeral key
+        if: github.event_name == 'workflow_dispatch'
+        run: node scripts/package-desktop.mjs test
+      - name: Sign stable update packages
         if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          if (!$env:TAURI_SIGNING_PRIVATE_KEY -or !$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD) {
-            throw 'Configure both Tauri signing secrets before publishing.'
-          }
-          npm run package -- --ci --config src-tauri/updater.conf.json -- --locked
-      - name: Prepare signed release files and update manifest
-        if: github.event_name == 'push' && github.ref_type == 'tag'
-        run: |
-          node scripts/package-windows.mjs --signed
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cargo test --locked --manifest-path src-tauri/Cargo.toml --test release -- --ignored
+        run: node scripts/package-desktop.mjs release
+      - run: npm run build
+      - name: Verify all update signatures, URLs and versions
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --test release -- --ignored
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Mopai-Windows-x64
-          path: src-tauri/target/distribution/*
+          name: Mopai-Desktop
+          path: |
+            src-tauri/target/distribution/*
+            release-notes.md
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
 
   publish:
-    needs: build
+    needs: assemble
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -57,15 +195,16 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: Mopai-Windows-x64
-          path: distribution
-      - name: Verify downloads and publish GitHub Release
-        working-directory: distribution
+          name: Mopai-Desktop
+          path: artifacts
+      - name: Verify files and publish one GitHub Release
+        working-directory: artifacts/src-tauri/target/distribution
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
+          test ! -e TEST-ONLY.pub
           sha256sum -c SHA256SUMS.txt
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "墨排 $TAG" --notes "$(jq -r '.notes' latest.json)" --generate-notes \
-            *.exe *.zip *.exe.sig latest.json SHA256SUMS.txt
+            --title "墨排 $TAG" --notes-file "$GITHUB_WORKSPACE/artifacts/release-notes.md" \
+            *.exe *.dmg *.deb *.rpm *.app.tar.gz *.sig latest.json SHA256SUMS.txt

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shortcutKey } from '@/services/desktop'
 import { ref, toRef } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import {
@@ -29,7 +30,7 @@ function close() {
 }
 useEventListener(window, 'click', close)
 useEventListener(window, 'keydown', (e) => {
-  if (e.key === 'Escape' || e.ctrlKey) close()
+  if (e.key === 'Escape' || shortcutKey(e)) close()
 })
 function output(action?: ExportAction) {
   close()

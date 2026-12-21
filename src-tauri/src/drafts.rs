@@ -7,10 +7,35 @@ use std::{
 use tauri::ipc::{InvokeBody, Request};
 use tauri_plugin_fs::FsExt;
 
-// Only the OS launch argument, never an arbitrary path supplied by the webview.
+// Finder sends Opened before or after the webview is ready. Queue the path
+// on the native side and notify the main window without exposing file access.
+#[cfg(target_os = "macos")]
+static PENDING: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
+
+#[cfg(target_os = "macos")]
+pub fn opened(app: &tauri::AppHandle, urls: Vec<tauri::Url>) {
+    use tauri::Emitter;
+    if let Some(path) = urls
+        .iter()
+        .filter_map(|u| u.to_file_path().ok())
+        .find(|p| is_draft(p) && p.is_file())
+    {
+        if let Ok(mut pending) = PENDING.lock() {
+            *pending = Some(path);
+        }
+        crate::tray::restore(app);
+        let _ = app.emit_to("main", "draft-opened", ());
+    }
+}
+
+// Only paths from OS events and launch arguments may extend the file scope.
 #[tauri::command]
 pub fn startup_draft(app: tauri::AppHandle) -> Result<Option<String>, String> {
-    let Some(path) = std::env::args_os().nth(1).map(std::path::PathBuf::from) else {
+    #[cfg(target_os = "macos")]
+    let path = PENDING.lock().map_err(|e| e.to_string())?.take();
+    #[cfg(not(target_os = "macos"))]
+    let path = std::env::args_os().nth(1).map(std::path::PathBuf::from);
+    let Some(path) = path else {
         return Ok(None);
     };
     if !path.is_absolute() || !is_draft(&path) || !path.is_file() {

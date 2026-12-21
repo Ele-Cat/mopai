@@ -1,12 +1,17 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{
-    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    App, AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindow,
-    WebviewWindowBuilder, Window, WindowEvent,
+    tray::TrayIconBuilder, App, AppHandle, Emitter, Manager, WebviewWindow, Window, WindowEvent,
+};
+#[cfg(windows)]
+use tauri::{
+    tray::{MouseButton, MouseButtonState, TrayIconEvent},
+    PhysicalPosition, WebviewUrl, WebviewWindowBuilder,
 };
 
 pub const MENU: &str = "tray-menu";
+#[cfg(windows)]
 const MENU_WIDTH: f64 = 136.0; // 116px menu + 10px on each side for the shadow
+#[cfg(windows)]
 const MENU_HEIGHT: f64 = 131.0;
 const TRAY_ID: &str = "mopai";
 const TOOLTIP: &str = "墨排 · MOPAI";
@@ -19,22 +24,32 @@ pub fn was_hidden() -> bool {
 
 #[tauri::command]
 pub fn hide_to_tray(window: WebviewWindow) -> bool {
-    if window.label() != "main" || window.get_webview_window(MENU).is_none() {
+    if window.label() != "main" || (cfg!(windows) && window.get_webview_window(MENU).is_none()) {
         return false;
     }
-    let Some(tray) = window.app_handle().tray_by_id(TRAY_ID) else {
-        return false;
-    };
-    // Explorer can update a registered icon even when its overflow panel is closed.
-    #[cfg(windows)]
-    if tray.set_tooltip(Some(TOOLTIP)).is_err() {
-        return false;
+    // Linux desktops can omit the status area even when registration succeeds.
+    #[cfg(target_os = "linux")]
+    {
+        return window.minimize().is_ok();
     }
-    WAS_HIDDEN.store(true, Ordering::Relaxed);
-    window.hide().is_ok()
+    #[cfg(not(target_os = "linux"))]
+    {
+        let Some(tray) = window.app_handle().tray_by_id(TRAY_ID) else {
+            return false;
+        };
+        #[cfg(not(windows))]
+        let _ = tray;
+        // Explorer can update a registered icon even when its overflow panel is closed.
+        #[cfg(windows)]
+        if tray.set_tooltip(Some(TOOLTIP)).is_err() {
+            return false;
+        }
+        WAS_HIDDEN.store(true, Ordering::Relaxed);
+        window.hide().is_ok()
+    }
 }
 
-fn restore(app: &AppHandle) -> Option<WebviewWindow> {
+pub fn restore(app: &AppHandle) -> Option<WebviewWindow> {
     let window = app.get_webview_window("main")?;
     let _ = window.show();
     if window.is_minimized().unwrap_or(false) {
@@ -81,6 +96,7 @@ pub fn tray_action(window: WebviewWindow, action: &str) {
     }
 }
 
+#[cfg(windows)]
 fn show_menu(app: &AppHandle, position: PhysicalPosition<f64>) -> tauri::Result<()> {
     let Some(menu) = app.get_webview_window(MENU) else {
         return Ok(());
@@ -105,6 +121,7 @@ fn show_menu(app: &AppHandle, position: PhysicalPosition<f64>) -> tauri::Result<
     menu.set_focus()
 }
 
+#[cfg(windows)]
 pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     let icon = app
         .default_window_icon()
@@ -145,6 +162,40 @@ pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
                     }
                     _ => {}
                 }
+            }
+        })
+        .build(app)?;
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
+    let menu = tauri::menu::MenuBuilder::new(app)
+        .text("mopai-open", "打开墨排")
+        .text("mopai-settings", "偏好设置…")
+        .separator()
+        .text("mopai-quit", "退出墨排")
+        .build()?;
+    TrayIconBuilder::with_id(TRAY_ID)
+        .icon(
+            app.default_window_icon()
+                .ok_or("missing application icon")?
+                .clone(),
+        )
+        .tooltip(TOOLTIP)
+        .menu(&menu)
+        .on_menu_event(|app, event| {
+            let action = match event.id().as_ref() {
+                "mopai-open" => {
+                    restore(app);
+                    return;
+                }
+                "mopai-settings" => "settings",
+                "mopai-quit" => "quit",
+                _ => return,
+            };
+            if let Some(main) = restore(app) {
+                let _ = main.emit("tray-action", action);
             }
         })
         .build(app)?;

@@ -1,5 +1,5 @@
 ﻿Unicode true
-!define APP_VERSION "0.1.1"
+!define APP_VERSION "0.1.2"
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 Name "墨排 · MOPAI"

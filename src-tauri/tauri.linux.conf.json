@@ -1,0 +1,32 @@
+{
+  "app": {
+    "windows": [
+      {
+        "title": "墨排 · MOPAI",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1100,
+        "minHeight": 680,
+        "visible": false,
+        "decorations": true,
+        "dragDropEnabled": false,
+        "center": true
+      }
+    ]
+  },
+  "bundle": {
+    "targets": ["deb", "rpm"],
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/share/mime/packages/studio.mopai.desktop.xml": "mopai.xml"
+        }
+      },
+      "rpm": {
+        "files": {
+          "/usr/share/mime/packages/studio.mopai.desktop.xml": "mopai.xml"
+        }
+      }
+    }
+  }
+}

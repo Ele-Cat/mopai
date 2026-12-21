@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { modifier } from '@/services/desktop'
 import { computed, ref, watch } from 'vue'
 import { onClickOutside, useElementSize, useEventListener } from '@vueuse/core'
 import type { Editor } from '@tiptap/vue-3'
@@ -80,19 +81,19 @@ const headings = [
 const tools = [
   {
     icon: Bold,
-    name: '加粗 Ctrl+B',
+    name: `加粗 ${modifier}+B`,
     key: 'bold',
     run: () => chain().toggleBold().run(),
   },
   {
     icon: Italic,
-    name: '斜体 Ctrl+I',
+    name: `斜体 ${modifier}+I`,
     key: 'italic',
     run: () => chain().toggleItalic().run(),
   },
   {
     icon: Underline,
-    name: '下划线 Ctrl+U',
+    name: `下划线 ${modifier}+U`,
     key: 'underline',
     run: () => chain().toggleUnderline().run(),
   },

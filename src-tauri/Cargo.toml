@@ -1,7 +1,9 @@
 [package]
 name = "mopai"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
+authors = ["Ele-Cat"]
+description = "Mopai desktop editor for WeChat and Xiaohongshu"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

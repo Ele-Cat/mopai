@@ -11,6 +11,8 @@ use tauri_plugin_window_state::StateFlags;
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
+            updates::desktop_info,
+            updates::restart_after_update,
             updates::installed_copy,
             updates::open_project_page,
             tray::hide_to_tray,
@@ -50,6 +52,25 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_clipboard_manager::init())
-        .run(tauri::generate_context!())
-        .expect("Mopai failed to launch");
+        .build(tauri::generate_context!())
+        .expect("Mopai failed to launch")
+        .run(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            match _event {
+                tauri::RunEvent::Opened { urls } => drafts::opened(_app, urls),
+                tauri::RunEvent::Reopen { .. } => {
+                    tray::restore(_app);
+                }
+                tauri::RunEvent::ExitRequested {
+                    code: None, api, ..
+                } => {
+                    use tauri::Emitter;
+                    if let Some(main) = tray::restore(_app) {
+                        api.prevent_exit();
+                        let _ = main.emit("tray-action", "quit");
+                    }
+                }
+                _ => {}
+            }
+        });
 }

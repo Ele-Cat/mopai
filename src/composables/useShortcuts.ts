@@ -1,3 +1,4 @@
+import { shortcutKey } from '@/services/desktop'
 import type { Ref } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import type { ExportAction } from './useExport'
@@ -33,7 +34,7 @@ export function useShortcuts({
       toggle('write')
       return
     }
-    if (!e.ctrlKey) return
+    if (!shortcutKey(e)) return
     switch (e.key.toLowerCase()) {
       case 's':
         save(e.shiftKey)

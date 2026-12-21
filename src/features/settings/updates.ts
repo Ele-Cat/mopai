@@ -42,6 +42,27 @@ export const useUpdates = defineStore('updates', () => {
   const phase = ref<Phase>('idle')
   const update = shallowRef<Update>()
   const installed = ref(false)
+  const system = ref('')
+  const isLinux = ref(false)
+  if (desktop)
+    void invoke<[string, string, string]>('desktop_info')
+      .then(([os, arch, format]) => {
+        isLinux.value = os === 'linux'
+        const name =
+          os === 'macos' ? 'macOS' : os === 'linux' ? 'Linux' : 'Windows'
+        const cpu =
+          arch === 'aarch64'
+            ? os === 'macos'
+              ? 'Apple Silicon'
+              : 'ARM64'
+            : os === 'macos'
+              ? 'Intel'
+              : 'x64'
+        system.value = [name, cpu, isLinux.value ? format.toUpperCase() : '']
+          .filter(Boolean)
+          .join(' ')
+      })
+      .catch(() => {})
   const error = ref('')
   const announce = ref(false)
   const checkedAt = ref(previousCheck())
@@ -168,8 +189,12 @@ export const useUpdates = defineStore('updates', () => {
         return
       }
       await found.install({ restartAfterInstall: true })
+      // NSIS exits on success; macOS and Linux return to the running process.
+      await invoke('restart_after_update')
     } catch {
-      error.value = '启动安装程序失败，请重试或前往发布页下载。'
+      error.value = isLinux.value
+        ? '安装未完成，请检查安装权限和依赖，或从发布页手动安装。'
+        : '安装或重启失败，请重试或前往发布页下载。'
     } finally {
       // On Windows, successful installation exits the current process.
       phase.value = 'ready'
@@ -177,6 +202,8 @@ export const useUpdates = defineStore('updates', () => {
   }
   return {
     phase,
+    system,
+    isLinux,
     update,
     installed,
     error,

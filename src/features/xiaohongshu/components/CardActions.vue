@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shortcutKey } from '@/services/desktop'
 import { ref } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import { Copy, Images, ChevronDown, FileDown } from 'lucide-vue-next'
@@ -12,7 +13,7 @@ const emit = defineEmits<{ output: [action?: ExportAction] }>()
 const menu = ref(false)
 useEventListener(window, 'click', () => (menu.value = false))
 useEventListener(window, 'keydown', (e) => {
-  if (e.key === 'Escape' || e.ctrlKey) menu.value = false
+  if (e.key === 'Escape' || shortcutKey(e)) menu.value = false
 })
 </script>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useTemplateRef, onMounted } from 'vue'
+import { ref, useTemplateRef, onMounted, onBeforeUnmount } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import MaterialLibrary from '@/features/materials/MaterialLibrary.vue'
 import Attachments from '@/features/materials/Attachments.vue'
@@ -14,7 +14,7 @@ import { useSettingsStore } from '@/stores/settings'
 import EditorFooter from './EditorFooter.vue'
 import SelectionTools from './SelectionTools.vue'
 import MarkdownMirror from './MarkdownMirror.vue'
-import { desktop } from '@/services/desktop'
+import { desktop, mac, win } from '@/services/desktop'
 import { open as choose } from '@tauri-apps/plugin-dialog'
 import { readFile } from '@tauri-apps/plugin-fs'
 import { useToast } from '@/composables/useToast'
@@ -65,14 +65,25 @@ async function readPath(path: string) {
     path,
   )
 }
-onMounted(async () => {
-  if (!desktop) return
+async function openFromSystem() {
   try {
     const path = await invoke<string | null>('startup_draft')
-    if (path && !manuscript.hasDraft) await readPath(path)
+    if (path && (mac || !manuscript.hasDraft)) await readPath(path)
   } catch (e) {
     notice(`打开草稿失败：${String(e).slice(0, 100)}`)
   }
+}
+let opened: Promise<() => void> | undefined
+onMounted(async () => {
+  if (!desktop) return
+  if (mac && win) {
+    opened = win.listen('draft-opened', openFromSystem)
+    await opened
+  }
+  await openFromSystem()
+})
+onBeforeUnmount(() => {
+  void opened?.then((stop) => stop())
 })
 async function open() {
   if (!desktop) return files.value?.click()

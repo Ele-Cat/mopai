@@ -1090,6 +1090,8 @@ async function testUpdates(browser) {
           case 'plugin:store|set':
             state.settings = args.value
             return
+          case 'desktop_info':
+            return ['windows', 'x86_64', 'nsis']
           case 'installed_copy':
             return state.installed
           case 'plugin:updater|check':
@@ -1120,7 +1122,7 @@ async function testUpdates(browser) {
   const click = async (name) =>
     p.getByRole('button', { name, exact: true }).click()
   await click('查看更新')
-  await p.getByText(/免安装版请下载/).waitFor()
+  await p.getByText(/请从发布页下载/).waitFor()
   assert.equal(await p.getByRole('button', { name: '下载更新' }).count(), 0)
   await click('跳过此版本')
   await p.waitForFunction(
@@ -1159,6 +1161,6 @@ async function testUpdates(browser) {
   assert.equal(await p.locator('.tiptap').innerText(), '保留我的未保存原稿')
   await p.close()
   console.log(
-    'Updater: portable, skip, offline, signature and cancelled save passed',
+    'Updater: manual fallback, skip, offline, signature and cancelled save passed',
   )
 }

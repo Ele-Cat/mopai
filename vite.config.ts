@@ -26,7 +26,7 @@ export default defineConfig({
     watch: { ignored: ['**/src-tauri/**'] },
   },
   build: {
-    target: 'chrome112',
+    target: ['chrome112', 'safari16.4'],
     rollupOptions: { input: ['index.html', 'tray.html'] },
   },
 })

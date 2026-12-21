@@ -13,7 +13,7 @@ import {
 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { version } from '../../../package.json'
-import { desktop } from '@/services/desktop'
+import { desktop, modifier, mac, linux } from '@/services/desktop'
 import { useSettingsStore } from '@/stores/settings'
 import AboutSettings from './AboutSettings.vue'
 import { useUpdates } from './updates'
@@ -154,7 +154,15 @@ function navigate(event: KeyboardEvent) {
           <label v-if="desktop" class="row"
             >点击关闭按钮时
             <select v-model="cfg.closeAction">
-              <option value="tray">收起到系统托盘</option>
+              <option value="tray">
+                {{
+                  mac
+                    ? '收起到菜单栏'
+                    : linux
+                      ? '最小化到任务栏'
+                      : '收起到系统托盘'
+                }}
+              </option>
               <option value="exit">直接退出程序</option>
             </select>
           </label>
@@ -221,7 +229,8 @@ function navigate(event: KeyboardEvent) {
             <div>
               本机草稿箱<small
                 >手动和自动保存的原稿及图片都会留在本机，每篇最多保留最近 10
-                个版本。按 Ctrl+S 可将原稿保存为独立的 .mopai 文件。</small
+                个版本。按 {{ modifier }}+S 可将原稿保存为独立的 .mopai
+                文件。</small
               >
             </div>
           </div>

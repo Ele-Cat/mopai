@@ -55,7 +55,9 @@ async function visit(page: ProjectPage) {
       <strong>墨排 MOPAI</strong
       ><small
         >当前版本 v{{ version
-        }}<template v-if="desktop"> · Windows x64</template></small
+        }}<template v-if="updates.system">
+          · {{ updates.system }}</template
+        ></small
       >
     </div>
   </div>
@@ -102,6 +104,9 @@ async function visit(page: ProjectPage) {
       aria-label="下载进度"
     />
     <div v-else class="options">
+      <small v-if="updates.isLinux && updates.installed"
+        >安装时可能需要系统管理员授权。</small
+      >
       <button
         v-if="updates.phase === 'available'"
         class="subtle"
@@ -110,7 +115,7 @@ async function visit(page: ProjectPage) {
         {{ updates.skipped ? '恢复提醒' : '跳过此版本' }}
       </button>
       <template v-if="!updates.installed">
-        <small>免安装版请下载 Portable.zip，退出后解压替换。</small>
+        <small>请从发布页下载适合当前系统的安装包。</small>
         <button class="primary" @click="visit('latest')">
           前往下载<ArrowUpRight />
         </button>

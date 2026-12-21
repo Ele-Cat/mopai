@@ -1,7 +1,7 @@
 {
   "name": "mopai",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,7 @@
     "version:major": "node scripts/version.mjs major",
     "build": "vue-tsc --noEmit && vite build",
     "tauri": "tauri",
-    "package": "tauri build --bundles nsis",
+    "package": "tauri build",
     "smoke": "node smoke.mjs",
     "check": "npm run build && npm run smoke"
   },

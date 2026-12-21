@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { modifier } from '@/services/desktop'
 import { computed, ref } from 'vue'
 import {
   X,
@@ -161,7 +162,7 @@ function remove(item: DraftEntry) {
           {{
             query
               ? '试试其他关键词'
-              : '编辑文章后按 Ctrl+S 保存，或开启自动保存。'
+              : `编辑文章后按 ${modifier}+S 保存，或开启自动保存。`
           }}
         </p>
       </div>

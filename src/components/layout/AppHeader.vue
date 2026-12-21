@@ -23,7 +23,7 @@ import {
   Loader,
 } from 'lucide-vue-next'
 import { onClickOutside, useEventListener } from '@vueuse/core'
-import { win } from '@/services/desktop'
+import { win, shortcutKey, modifier, mac, linux } from '@/services/desktop'
 import type { View } from '@/composables/useLayout'
 import { useSettingsStore } from '@/stores/settings'
 import { useDocumentStore } from '@/stores/document'
@@ -70,7 +70,7 @@ function openDrafts() {
 }
 onClickOutside(group, close)
 useEventListener('keydown', (e) => {
-  if (e.key === 'Escape' || e.ctrlKey) close()
+  if (e.key === 'Escape' || shortcutKey(e)) close()
 })
 </script>
 <template>
@@ -96,7 +96,7 @@ useEventListener('keydown', (e) => {
         </button>
         <div class="flyout" v-if="menu === 'file'" @click="close">
           <button @click="$emit('open')">
-            <FolderOpen />导入文件<kbd>Ctrl+O</kbd>
+            <FolderOpen />导入文件<kbd>{{ modifier }}+O</kbd>
           </button>
           <button @click="$emit('resetLayout')">
             <PanelsTopLeft />恢复默认布局
@@ -114,7 +114,7 @@ useEventListener('keydown', (e) => {
         <button
           class="top"
           :disabled="!has || draft.saving"
-          title="保存草稿 Ctrl+S"
+          :title="`保存草稿 ${modifier}+S`"
           @click="save"
         >
           <Save />保存
@@ -129,7 +129,7 @@ useEventListener('keydown', (e) => {
         </button>
         <div v-if="menu === 'save'" class="flyout" @click="close">
           <button :disabled="!has || draft.saving" @click="$emit('save', true)">
-            <SaveAll />另存为… <kbd>Ctrl+Shift+S</kbd>
+            <SaveAll />另存为… <kbd>{{ modifier }}+Shift+S</kbd>
           </button>
         </div>
       </div>
@@ -178,10 +178,14 @@ useEventListener('keydown', (e) => {
     >
       <Sun v-if="dark" /><Moon v-else />
     </button>
-    <button class="ico" title="偏好设置 Ctrl+," @click="$emit('settings')">
+    <button
+      class="ico"
+      :title="`偏好设置 ${modifier}+,`"
+      @click="$emit('settings')"
+    >
       <Settings2 />
     </button>
-    <template v-if="win"
+    <template v-if="win && !mac && !linux"
       ><i class="sep" /><button
         class="window"
         title="最小化"
