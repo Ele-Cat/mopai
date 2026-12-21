@@ -90,7 +90,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev rpm cpio xvfb xauth xdotool dbus-x11
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev rpm libarchive-tools xvfb xauth xdotool dbus-x11
       - name: Select stable Rust and target
         shell: bash
         run: |
@@ -114,7 +114,8 @@ jobs:
           cd src-tauri/target/distribution
           dpkg-deb -x *.deb deb
           mkdir rpm
-          rpm2cpio *.rpm | (cd rpm && cpio -idm)
+          rpm --checksig --nosignature *.rpm
+          bsdtar -xf *.rpm -C rpm
           for format in deb rpm; do
             cat "$format"/usr/share/applications/*.desktop
             grep -q 'application/x-mopai' "$format"/usr/share/applications/*.desktop
